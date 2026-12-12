@@ -44,7 +44,7 @@
 <div class="admonition admonition-info">{{template "icon" "info"}}<div>
   <p>have your job request this address after each run. after the first report, a missed deadline counts as a failed check. the retry setting controls when the monitor goes down.</p>
   <p><code class="target">{{.}}</code></p>
-  <p class="hint">for example: curl -fsS {{.}}</p>
+  <p class="hint">for example, run <code>curl -fsS {{.}}</code>.</p>
 </div></div>
 {{end}}
 <form method="post" action="{{if .Editing}}/admin/monitors/{{.Monitor.ID}}{{else}}/admin/monitors{{end}}"{{if .Editing}} data-autosave{{end}}>
@@ -69,12 +69,12 @@
       {{with index .Problems "kind"}}<p class="problem srow-problem" id="kind-problem">{{.}}</p>{{end}}
     </div>
     <div class="srow" data-kinds="http quic tcp smtp postgres dns ping">
-      <label class="srow-copy" for="target"><span>target</span><small>use an http(s) url, host:port for tcp, smtp, postgresql or quic, or a hostname for dns and ping. use smtps://host:465 for smtp over tls or quic://host:443?alpn=protocol for a custom quic alpn. leave blank for push and group.</small></label>
+      <label class="srow-copy" for="target"><span>target</span><small>enter an http or https url, <code>host:port</code> for tcp, smtp, postgresql or quic, or a hostname for dns or ping. for smtp over tls, use <code>smtps://host:465</code>. for a custom quic alpn, use <code>quic://host:443?alpn=protocol</code>. push and group monitors need no target.</small></label>
       <div class="srow-control"><input id="target" name="target" value="{{if and (ne .Monitor.Kind "push") (ne .Monitor.Kind "group")}}{{.Monitor.Target}}{{end}}" maxlength="2048" autocapitalize="none" spellcheck="false"{{if index .Problems "target"}} aria-invalid="true"{{end}}></div>
       {{with index .Problems "target"}}<p class="problem srow-problem">{{.}}</p>{{end}}
     </div>
     <div class="srow" data-stack data-kinds="group">
-      <div class="srow-copy" id="members-label"><span>members</span><small id="members-hint">the monitors this group combines. paused members and members without a confirmed state are not counted.</small></div>
+      <div class="srow-copy" id="members-label"><span>members</span><small id="members-hint">choose the monitors to include in the group. uppies counts only unpaused members with a confirmed status.</small></div>
       <div class="checks" role="group" aria-labelledby="members-label" aria-describedby="members-hint{{if index .Problems "member"}} member-problem{{end}}">
         {{range .Members}}<label class="check"><input type="checkbox" name="member" value="{{.ID}}"{{if contains $.Monitor.MemberIDs .ID}} checked{{end}}> <span class="with-icon">{{template "icon" (kindIcon .Kind)}}{{.Name}}</span></label>
         {{else}}<p class="meta">no eligible monitors. a group can contain other monitors of any type except group.</p>{{end}}
@@ -90,7 +90,7 @@
       {{with index .Problems "group_rule"}}<p class="problem srow-problem" id="group-rule-problem">{{.}}</p>{{end}}
     </div>
     <div class="srow" data-kinds="http">
-      <label class="srow-copy" for="http_method"><span>request method</span><small id="http-method-hint">HEAD asks for the headers without the body, for endpoints that only answer HEAD.</small></label>
+      <label class="srow-copy" for="http_method"><span>request method</span><small id="http-method-hint">use HEAD to check response headers without downloading the body. use GET for keyword checks.</small></label>
       <div class="srow-control"><select id="http_method" name="http_method" aria-describedby="http-method-hint{{if index .Problems "http_method"}} http-method-problem{{end}}"{{if index .Problems "http_method"}} aria-invalid="true"{{end}}>
         {{range .HTTPMethods}}<option value="{{.}}"{{if eq . $.Monitor.HTTPMethod}} selected{{end}}>{{.}}</option>{{end}}
       </select></div>
@@ -99,7 +99,7 @@
     <div class="srow" data-kinds="http">
       <label class="srow-copy" for="socks_proxy">
         <span>socks proxy</span>
-        <small id="socks-proxy-hint">use a socks5 or socks5h url to resolve and reach the target through a proxy.</small>
+        <small id="socks-proxy-hint">enter a <code>socks5://</code> or <code>socks5h://</code> url to send this monitor's requests through a proxy.</small>
       </label>
       <div class="srow-control"><input id="socks_proxy" name="socks_proxy" value="{{.Monitor.SOCKSProxy}}" maxlength="2048"
         placeholder="socks5h://127.0.0.1:9050" autocapitalize="none" autocomplete="off" spellcheck="false"
@@ -119,7 +119,7 @@
       {{with index .Problems "http_headers"}}<p class="problem srow-problem" id="http-headers-problem">{{.}}</p>{{end}}
     </div>
     <div class="srow" data-kinds="http">
-      <label class="srow-copy" for="accepted_status_codes"><span>accepted status codes</span><small id="accepted-status-codes-hint">enter codes or ranges separated by commas, such as 200-299, 401. leave blank to accept 200-299.</small></label>
+      <label class="srow-copy" for="accepted_status_codes"><span>accepted status codes</span><small id="accepted-status-codes-hint">enter a comma-separated list of codes or ranges, for example <code>200-299, 401</code>. leave it blank to accept codes from 200 to 299.</small></label>
       <div class="srow-control"><input id="accepted_status_codes" name="accepted_status_codes" value="{{.Monitor.AcceptedStatusCodes}}" maxlength="1000" spellcheck="false" aria-describedby="accepted-status-codes-hint{{if index .Problems "accepted_status_codes"}} accepted-status-codes-problem{{end}}"{{if index .Problems "accepted_status_codes"}} aria-invalid="true"{{end}}></div>
       {{with index .Problems "accepted_status_codes"}}<p class="problem srow-problem" id="accepted-status-codes-problem">{{.}}</p>{{end}}
     </div>
@@ -133,7 +133,7 @@
       <span class="srow-control"><input class="switch" type="checkbox" name="ignore_tls_errors"{{if .Monitor.IgnoreTLSErrors}} checked{{end}}></span>
     </label>
     <div class="srow" data-kinds="http">
-      <label class="srow-copy" for="dane"><span>validate with dane</span><small id="dane-hint">for https targets. accept the certificate only when it matches the target's dnssec-signed tlsa records. needs a validating resolver in /etc/resolv.conf.</small></label>
+      <label class="srow-copy" for="dane"><span>validate with dane</span><small id="dane-hint">for https targets, verify the certificate against the target's dnssec-validated tlsa records. the first resolver in <code>/etc/resolv.conf</code> must validate dnssec.</small></label>
       <div class="srow-control"><input class="switch" type="checkbox" id="dane" name="dane"{{if .Monitor.DANE}} checked{{end}} aria-describedby="dane-hint{{if index .Problems "dane"}} dane-problem{{end}}"{{if index .Problems "dane"}} aria-invalid="true"{{end}}></div>
       {{with index .Problems "dane"}}<p class="problem srow-problem" id="dane-problem">{{.}}</p>{{end}}
     </div>
@@ -180,7 +180,7 @@
       {{with index .Problems "auto_create_incident"}}<p class="problem srow-problem" id="auto-create-problem">{{.}}</p>{{end}}
     </div>
     <div class="srow">
-      <label class="srow-copy" for="auto_resolve_incident"><span>when the monitor recovers</span><small id="auto-resolve-hint">after recovery is confirmed, apply this to incidents created by this monitor.</small></label>
+      <label class="srow-copy" for="auto_resolve_incident"><span>when the monitor recovers</span><small id="auto-resolve-hint">after a confirmed recovery, apply this to open incidents that this monitor created automatically.</small></label>
       <div class="srow-control"><select id="auto_resolve_incident" name="auto_resolve_incident" aria-describedby="auto-resolve-hint{{if index .Problems "auto_resolve_incident"}} auto-resolve-problem{{end}}"{{if index .Problems "auto_resolve_incident"}} aria-invalid="true"{{end}}>
         <option value="off"{{if eq .Monitor.AutoResolveIncident "off"}} selected{{end}}>do nothing</option>
         <option value="drafts"{{if eq .Monitor.AutoResolveIncident "drafts"}} selected{{end}}>resolve drafts only</option>
@@ -221,12 +221,12 @@
         <span class="srow-control badge-row"><img class="badge88 badge88-large" src="{{.Badge.Path}}" width="176" height="62" alt="the badge with these choices"><img class="badge88" src="{{.Badge.Path}}" width="88" height="31" alt=""></span>
       </div>
       <div class="srow">
-        <label class="srow-copy" for="b_show"><span>shows</span><small>bars show daily uptime. line shows half-hour response times.</small></label>
+        <label class="srow-copy" for="b_show"><span>shows</span><small>bars show daily uptime. line shows half-hour average response times and the highest of those averages. p50, p90, p95 and p99 show response time percentiles for the last 24 hours.</small></label>
         <div class="srow-control"><select id="b_show" name="b_show">{{range .Badge.Kinds}}<option value="{{.}}"{{if eq . $.Badge.Show}} selected{{end}}>{{.}}</option>{{end}}</select></div>
       </div>
       {{if gt (len .Pages) 1}}
       <div class="srow">
-        <label class="srow-copy" for="b_page"><span>status page</span><small>the badge lives under a status page that shows the monitor.</small></label>
+        <label class="srow-copy" for="b_page"><span>status page</span><small>choose which status page address to use in the badge link.</small></label>
         <div class="srow-control"><select id="b_page" name="b_page">{{range .Pages}}<option value="{{.Slug}}"{{if eq .Slug $.Badge.Slug}} selected{{end}}>{{.Name}}</option>{{end}}</select></div>
       </div>
       {{end}}
@@ -259,7 +259,7 @@
     <div class="savebar"><button class="button" type="submit">update the preview</button></div>
   </form>
   {{else}}
-  <p class="panel empty">a badge lives under a status page. put this monitor on a status page from that page's editor, then come back.</p>
+  <p class="panel empty">add this monitor to a status page in its editor to get a badge.</p>
   {{end}}
 </div>
 {{end}}

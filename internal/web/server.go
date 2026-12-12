@@ -279,7 +279,7 @@ func (s *Server) fail(w http.ResponseWriter, r *http.Request, err error) {
 	case errors.Is(err, store.ErrNotFound):
 		s.render(w, r, http.StatusNotFound, "error.html", errorPage{
 			Chrome:  chrome{Title: "not found", Auth: true},
-			Heading: "nothing here.",
+			Heading: "page not found",
 			Message: "this page does not exist, or it was removed.",
 		})
 	case errors.As(err, &tooLarge):
@@ -293,7 +293,7 @@ func (s *Server) fail(w http.ResponseWriter, r *http.Request, err error) {
 		s.render(w, r, http.StatusInternalServerError, "error.html", errorPage{
 			Chrome:  chrome{Title: "error", Auth: true},
 			Heading: "something broke on our side.",
-			Message: "the error was logged. try again in a moment.",
+			Message: "try again in a moment.",
 		})
 	}
 }

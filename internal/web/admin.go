@@ -356,7 +356,7 @@ func (s *Server) handleCreateProject(w http.ResponseWriter, r *http.Request) {
 		problems["name"] = "give the status page a name of up to 120 bytes."
 	}
 	if !slugPattern.MatchString(slug) {
-		problems["slug"] = "use lowercase letters, digits and hyphens, for example my-product."
+		problems["slug"] = "use 1 to 64 lowercase letters, digits or hyphens. start and end with a letter or digit, for example my-product."
 	}
 
 	var id int64
@@ -491,11 +491,11 @@ func (s *Server) handleCreateMaintenance(w http.ResponseWriter, r *http.Request)
 		ends, err = time.ParseInLocation(dateTimeLayout, form.Ends, page.Zone)
 		switch {
 		case err != nil:
-			problems["ends"] = "choose when it ends."
+			problems["ends"] = "choose an end time or select until further notice."
 		case !ends.After(starts):
 			problems["ends"] = "the end must be after the start."
 		case !ends.After(now):
-			problems["ends"] = "the end is already in the past."
+			problems["ends"] = "choose an end time in the future."
 		}
 	}
 	if len(problems) > 0 {
@@ -639,7 +639,7 @@ var kindLabels = map[string]string{
 	check.KindPostgres: "postgresql",
 	check.KindDNS:      "dns name",
 	check.KindPing:     "ping",
-	check.KindPush:     "push, for scheduled jobs that report in",
+	check.KindPush:     "push",
 	check.KindGroup:    "group",
 }
 
@@ -734,7 +734,7 @@ func parseMonitorForm(form url.Values, m store.Monitor) (store.Monitor, map[stri
 		problems["name"] = "give the monitor a name of up to 120 bytes."
 	}
 	if len(m.Target) > 2048 {
-		problems["target"] = "the target is too long."
+		problems["target"] = "use up to 2,048 bytes for the target."
 	} else if err := check.ValidateTarget(m.Kind, m.Target); err != nil {
 		problems["target"] = err.Error() + "."
 	}
@@ -770,7 +770,7 @@ func parseMonitorForm(form url.Values, m store.Monitor) (store.Monitor, map[stri
 		problems["http_method"] = "choose GET or HEAD."
 	}
 	if m.HTTPMethod == http.MethodHead && m.Keyword != "" {
-		problems["keyword"] = "a HEAD answer has no body to search. use GET or clear the keyword."
+		problems["keyword"] = "use GET or clear the keyword. HEAD responses have no body to search."
 	}
 	m.GroupRule, m.MemberIDs = store.GroupAnyDown, nil
 	if m.Kind == check.KindGroup {

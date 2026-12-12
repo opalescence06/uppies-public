@@ -1,6 +1,6 @@
 {{define "main"}}
-<h1>welcome</h1>
-<p class="muted">create the admin account to get started. you only do this once.</p>
+<h1>set up uppies</h1>
+<p class="muted">create the first admin account.</p>
 <form class="form" method="post" action="/admin/setup">
   {{with .Problem}}{{template "error" .}}{{end}}
   <div class="field">

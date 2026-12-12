@@ -84,7 +84,7 @@ func TestLoadIndexCalendarCountsEveryPublishedIncident(t *testing.T) {
 			for _, data := range []any{calendar, history} {
 				var html bytes.Buffer
 				check(grid.ExecuteTemplate(&html, "incident-calendar", data))
-				if !strings.Contains(html.String(), `role="img" aria-label="203 incidents in 2026. each square is a day."`) {
+				if !strings.Contains(html.String(), `role="img" aria-label="203 incidents in 2026. each square shows the highest incident impact for that day."`) {
 					t.Errorf("%T: calendar image has no accessible yearly total", data)
 				}
 			}

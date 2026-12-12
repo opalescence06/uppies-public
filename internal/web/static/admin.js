@@ -442,7 +442,7 @@ function buildDatetime(input, number) {
         <span id="${panelId}-time">time</span>
         <input class="datetime-hour" inputmode="numeric" maxlength="2" aria-label="hour, 0 to 23" aria-describedby="${panelId}-time">
         <span aria-hidden="true">:</span>
-        <input class="datetime-minute" inputmode="numeric" maxlength="2" aria-label="minute">
+        <input class="datetime-minute" inputmode="numeric" maxlength="2" aria-label="minute, 0 to 59">
         <button type="button" class="button" data-datetime-done>done</button>
       </div>
     </div>`;

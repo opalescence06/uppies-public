@@ -145,7 +145,7 @@ func groupProblem(err error, problems map[string]string) error {
 	case errors.Is(err, store.ErrInvalidGroupMember):
 		problems["member"] = "choose existing monitors that are not groups."
 	case errors.Is(err, store.ErrNestedGroup):
-		problems["kind"] = "this monitor is a member of a group, and a group cannot contain a group. remove it from its groups first."
+		problems["kind"] = "remove this monitor from all its groups before changing its type to group."
 	default:
 		return err
 	}

@@ -67,7 +67,7 @@ func TestIndexIncidentHistoryShowsPublishedSummariesFromEveryPage(t *testing.T) 
 	check(st.SaveInstance(ctx, instance))
 
 	empty := get("/incidents", http.StatusOK)
-	checkHTML(empty, []string{"no published incidents to show.", "href=\"/status-pages\""}, []string{"older incidents"})
+	checkHTML(empty, []string{"no incidents to show.", "href=\"/status-pages\""}, []string{"older incidents"})
 
 	core, err := st.CreateProject(ctx, "core", "Core & Checkout", started)
 	check(err)

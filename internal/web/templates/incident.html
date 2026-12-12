@@ -69,6 +69,7 @@
     </div>
     <div class="field">
       <label for="update-title">update title (optional)</label>
+      <p class="hint">leave it blank to use the update status as the title.</p>
       <input id="update-title" name="update_title" value="{{.Update.Title}}" maxlength="200"
         {{if index .Problems "update_title"}}aria-invalid="true" aria-describedby="update-title-problem"{{end}}>
       {{with index .Problems "update_title"}}<p class="problem" id="update-title-problem">{{.}}</p>{{end}}

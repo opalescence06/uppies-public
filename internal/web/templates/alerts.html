@@ -22,7 +22,7 @@
     </span>
   </div>
   {{else}}
-  <p class="empty">no channels yet, so nobody is told about outages.</p>
+  <p class="empty">no alert channels yet.</p>
   {{end}}
 </div>
 <p class="hint">uppies adds new channels to all existing monitors. a new monitor starts with all channels selected.</p>
@@ -54,7 +54,7 @@
         aria-describedby="webhook-body-hint{{if index .Problems "webhook_body"}} webhook-body-problem{{end}}"
         {{if index .Problems "webhook_body"}}aria-invalid="true" autofocus{{end}}>{{.FormChannel.WebhookBody}}</textarea>
       <p class="hint" id="webhook-body-hint">
-        optional json object for webhook channels. leave blank to send the default body.
+        enter a json object for this webhook or leave it blank for the default body.
         use placeholders such as <code>&#123;&#123;monitor&#125;&#125;</code> in string values.
         available fields are <code>event</code>, <code>project</code>, <code>monitor</code>, <code>target</code>,
         <code>error</code>, <code>at</code>, <code>down_for_seconds</code>, and <code>text</code>.

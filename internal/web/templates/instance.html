@@ -24,7 +24,7 @@
       {{with index .Problems "timezone"}}<p class="problem srow-problem" id="timezone-problem">{{.}}</p>{{end}}
     </div>
     <div class="srow" data-stack>
-      <label class="srow-copy" for="nav_links"><span>navbar links</span><small>one link per line. use label | https://example.com.</small></label>
+      <label class="srow-copy" for="nav_links"><span>navbar links</span><small>enter up to six links, one per line. use <code>label | https://example.com</code> for each link.</small></label>
       <textarea id="nav_links" name="nav_links" rows="3" maxlength="2000" spellcheck="false" placeholder="docs | https://docs.example.com"{{if index .Problems "nav_links"}} aria-invalid="true" aria-describedby="nav-links-problem"{{end}}>{{.Instance.NavLinks}}</textarea>
       {{with index .Problems "nav_links"}}<p class="problem srow-problem" id="nav-links-problem">{{.}}</p>{{end}}
     </div>
@@ -64,12 +64,12 @@
   <div class="savebar"><button class="button" type="submit">save instance</button></div>
 </form>
 
-<h2 class="group-title">about this install</h2>
+<h2 class="group-title">about this instance</h2>
 <div class="group">
   {{range .Facts}}
   <div class="srow"><span class="srow-copy"><span>{{.Label}}</span><small>{{.Value}}</small></span></div>
   {{end}}
-  <div class="srow"><span class="srow-copy"><span>maintenance windows</span><small>planned on each status page's own page, since a window belongs to one status page.</small></span></div>
+  <div class="srow"><span class="srow-copy"><span>maintenance windows</span><small>plan maintenance windows in each status page's admin view.</small></span></div>
 </div>
 </div>
 {{end}}

@@ -82,12 +82,12 @@ func (s *Server) handleCreateChannel(w http.ResponseWriter, r *http.Request) {
 		validate = alert.ValidateEmail
 	}
 	if len(channel.URL) > 2048 {
-		problems["url"] = "that is too long."
+		problems["url"] = "use up to 2,048 bytes for the url or email address."
 	} else if err := validate(channel.URL); err != nil {
 		problems["url"] = err.Error() + "."
 	}
 	if channel.Kind != "webhook" && channel.WebhookBody != "" {
-		problems["webhook_body"] = "custom bodies are available for webhook channels."
+		problems["webhook_body"] = "choose webhook as the channel type or clear the webhook body."
 	} else if err := alert.ValidateWebhookBody(channel.WebhookBody); err != nil {
 		problems["webhook_body"] = err.Error() + "."
 	}

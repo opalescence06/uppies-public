@@ -190,7 +190,7 @@ func (s *Server) handleUpdateSettings(w http.ResponseWriter, r *http.Request) {
 		problems["description"] = fmt.Sprintf("keep the description to %d characters.", descriptionLimit)
 	}
 	if p.HomepageURL == "" && p.NavbarLink == "homepage" {
-		problems["homepage_url"] = "enter a homepage for the logo and name to open."
+		problems["homepage_url"] = "enter a site homepage url or choose a different logo and name link."
 	}
 	if p.HomepageURL != "" {
 		if len(p.HomepageURL) > 2048 {
@@ -213,7 +213,7 @@ func (s *Server) handleUpdateSettings(w http.ResponseWriter, r *http.Request) {
 		p.Timezone = page.Project.Timezone
 	}
 	if p.Domain != "" && (len(p.Domain) > 253 || !domainPattern.MatchString(p.Domain)) {
-		problems["domain"] = "enter a hostname without http:// or a path, for example status.example.com."
+		problems["domain"] = "enter only a hostname, for example status.example.com."
 	}
 	page.Project = p
 	if len(problems) == 0 {

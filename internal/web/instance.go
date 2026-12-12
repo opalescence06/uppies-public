@@ -347,7 +347,7 @@ func (s *Server) handleSaveInstance(w http.ResponseWriter, r *http.Request) {
 		if page.Instance.PublicURL != "" {
 			origin, ok := parsePublicOrigin(page.Instance.PublicURL)
 			if !ok || len(page.Instance.PublicURL) > 2048 {
-				page.Problems["public_url"] = "enter an http or https origin without a path, such as https://status.example.com."
+				page.Problems["public_url"] = "enter an http or https url with a host and optional port, for example https://status.example.com. leave out paths, queries and fragments."
 			} else {
 				page.Instance.PublicURL = origin.String()
 			}

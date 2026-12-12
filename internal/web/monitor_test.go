@@ -313,7 +313,7 @@ func TestMonitorDetailPagesAndBadges(t *testing.T) {
 	if want := public + "/88x31.png?color=200&amp;label=api&amp;show=p95&amp;theme=light"; !strings.Contains(builder, want) {
 		t.Errorf("badge builder: the page is missing the address %q", want)
 	}
-	if _, none := s.get(t, s.admin, fmt.Sprintf("/admin/monitors/%d", hiddenID)); !strings.Contains(none, "a badge lives under a status page") {
+	if _, none := s.get(t, s.admin, fmt.Sprintf("/admin/monitors/%d", hiddenID)); !strings.Contains(none, "add this monitor to a status page in its editor to get a badge.") {
 		t.Error("the builder of a monitor on no status page must say why there is no badge")
 	}
 	// The status page's settings list the badges of every component it shows, and of no other monitor.

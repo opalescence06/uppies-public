@@ -76,7 +76,7 @@ func TestGroupMonitorsInTheForm(t *testing.T) {
 		member.Set("name", "api")
 		member.Del("member")
 		status, body := postMonitorForm(t, s, "/admin/monitors/1", member)
-		if status != http.StatusUnprocessableEntity || !strings.Contains(body, "a group cannot contain a group.") {
+		if status != http.StatusUnprocessableEntity || !strings.Contains(body, "remove this monitor from all its groups before changing its type to group.") {
 			t.Fatalf("got %d, want 422 with the kind problem", status)
 		}
 	})

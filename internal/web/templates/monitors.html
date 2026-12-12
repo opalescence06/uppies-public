@@ -4,7 +4,7 @@
     <h1>monitors</h1>
     <a class="button" href="/admin/monitors/new">{{template "icon" "plus"}}new monitor</a>
   </div>
-  <p class="muted">everything uppies checks. a monitor belongs to the install: put it on any status page from that page's editor, where it also gets its category.</p>
+  <p class="muted">add a monitor to one or more status pages from each page's editor. set its category separately on each page.</p>
 </header>
 {{if .Rows}}
 <div class="table-search" role="search" hidden>
@@ -70,7 +70,7 @@
   <p class="empty" data-search-empty hidden>no monitors match.</p>
   </div>
 </form>
-<p class="hint" data-order-hint>drag a monitor to change its place in this list.</p>
+<p class="hint" data-order-hint>drag a monitor to reorder the list.</p>
 {{else}}
 <p class="panel empty">no monitors yet. <a href="/admin/monitors/new">create a monitor</a> to start checking.</p>
 {{end}}
