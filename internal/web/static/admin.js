@@ -721,3 +721,24 @@ document.addEventListener("change", (event) => {
     form.requestSubmit();
   }
 });
+
+// Rows marked data-kinds apply to some monitor kinds only. The form shows the
+// rows for the chosen kind. Without script every row stays, as before.
+function showKindRows(form) {
+  // The custom select gives its button the id "kind", so form.elements.kind
+  // would name two elements. Read the select itself.
+  const kind = form.querySelector("select[name=kind]")?.value;
+  for (const row of form.querySelectorAll("[data-kinds]")) {
+    row.hidden = !row.dataset.kinds.split(" ").includes(kind);
+  }
+}
+document.addEventListener("DOMContentLoaded", () => {
+  for (const form of document.querySelectorAll("form:has([data-kinds])")) {
+    showKindRows(form);
+  }
+});
+document.addEventListener("change", (event) => {
+  if (event.target.name === "kind" && event.target.form) {
+    showKindRows(event.target.form);
+  }
+});

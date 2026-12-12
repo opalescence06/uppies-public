@@ -8,6 +8,8 @@
 @media (hover: hover) { .tabs a:hover { color: var(--ink); border-block-end-color: var(--border-strong); } }
 .tabs a[aria-current] { color: var(--ink); border-block-end-color: var(--ink); }
 .pane[hidden] { display: none; }
+/* a form row for another monitor kind (admin.js) */
+.srow[data-kinds][hidden] { display: none; }
 .pane > .group-title:first-child { margin-block-start: var(--space-4); }
 .group-title { margin: var(--space-5) 0 var(--space-2); color: var(--muted); font-size: var(--text-sm); font-weight: var(--weight-semibold); scroll-margin-block-start: var(--space-4); }
 .group-title h2 { color: inherit; font: inherit; }

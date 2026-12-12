@@ -68,38 +68,38 @@
       </select></div>
       {{with index .Problems "kind"}}<p class="problem srow-problem" id="kind-problem">{{.}}</p>{{end}}
     </div>
-    <div class="srow">
+    <div class="srow" data-kinds="http quic tcp smtp postgres dns ping">
       <label class="srow-copy" for="target"><span>target</span><small>use an http(s) url, host:port for tcp, smtp, postgresql or quic, or a hostname for dns and ping. use smtps://host:465 for smtp over tls or quic://host:443?alpn=protocol for a custom quic alpn. leave blank for push and group.</small></label>
       <div class="srow-control"><input id="target" name="target" value="{{if and (ne .Monitor.Kind "push") (ne .Monitor.Kind "group")}}{{.Monitor.Target}}{{end}}" maxlength="2048" autocapitalize="none" spellcheck="false"{{if index .Problems "target"}} aria-invalid="true"{{end}}></div>
       {{with index .Problems "target"}}<p class="problem srow-problem">{{.}}</p>{{end}}
     </div>
-    <div class="srow" data-stack>
-      <div class="srow-copy" id="members-label"><span>members</span><small id="members-hint">group only. the monitors this group combines. paused members and members without a confirmed state are not counted.</small></div>
+    <div class="srow" data-stack data-kinds="group">
+      <div class="srow-copy" id="members-label"><span>members</span><small id="members-hint">the monitors this group combines. paused members and members without a confirmed state are not counted.</small></div>
       <div class="checks" role="group" aria-labelledby="members-label" aria-describedby="members-hint{{if index .Problems "member"}} member-problem{{end}}">
         {{range .Members}}<label class="check"><input type="checkbox" name="member" value="{{.ID}}"{{if contains $.Monitor.MemberIDs .ID}} checked{{end}}> <span class="with-icon">{{template "icon" (kindIcon .Kind)}}{{.Name}}</span></label>
         {{else}}<p class="meta">there are no other monitors yet.</p>{{end}}
       </div>
       {{with index .Problems "member"}}<p class="problem srow-problem" id="member-problem">{{.}}</p>{{end}}
     </div>
-    <div class="srow">
-      <label class="srow-copy" for="group_rule"><span>group is down when</span><small id="group-rule-hint">group only.</small></label>
+    <div class="srow" data-kinds="group">
+      <label class="srow-copy" for="group_rule"><span>group is down when</span><small id="group-rule-hint">otherwise the group counts as up.</small></label>
       <div class="srow-control"><select id="group_rule" name="group_rule" aria-describedby="group-rule-hint{{if index .Problems "group_rule"}} group-rule-problem{{end}}"{{if index .Problems "group_rule"}} aria-invalid="true"{{end}}>
         <option value="any"{{if ne .Monitor.GroupRule "all"}} selected{{end}}>any member is down</option>
         <option value="all"{{if eq .Monitor.GroupRule "all"}} selected{{end}}>every member is down</option>
       </select></div>
       {{with index .Problems "group_rule"}}<p class="problem srow-problem" id="group-rule-problem">{{.}}</p>{{end}}
     </div>
-    <div class="srow">
-      <label class="srow-copy" for="http_method"><span>request method</span><small id="http-method-hint">http only. HEAD asks for the headers without the body, for endpoints that only answer HEAD.</small></label>
+    <div class="srow" data-kinds="http">
+      <label class="srow-copy" for="http_method"><span>request method</span><small id="http-method-hint">HEAD asks for the headers without the body, for endpoints that only answer HEAD.</small></label>
       <div class="srow-control"><select id="http_method" name="http_method" aria-describedby="http-method-hint{{if index .Problems "http_method"}} http-method-problem{{end}}"{{if index .Problems "http_method"}} aria-invalid="true"{{end}}>
         {{range .HTTPMethods}}<option value="{{.}}"{{if eq . $.Monitor.HTTPMethod}} selected{{end}}>{{.}}</option>{{end}}
       </select></div>
       {{with index .Problems "http_method"}}<p class="problem srow-problem" id="http-method-problem">{{.}}</p>{{end}}
     </div>
-    <div class="srow">
+    <div class="srow" data-kinds="http">
       <label class="srow-copy" for="socks_proxy">
         <span>socks proxy</span>
-        <small id="socks-proxy-hint">http only. use a socks5 or socks5h url to resolve and reach the target through a proxy.</small>
+        <small id="socks-proxy-hint">use a socks5 or socks5h url to resolve and reach the target through a proxy.</small>
       </label>
       <div class="srow-control"><input id="socks_proxy" name="socks_proxy" value="{{.Monitor.SOCKSProxy}}" maxlength="2048"
         placeholder="socks5h://127.0.0.1:9050" autocapitalize="none" autocomplete="off" spellcheck="false"
@@ -107,10 +107,10 @@
         {{if index .Problems "socks_proxy"}}aria-invalid="true"{{end}}></div>
       {{with index .Problems "socks_proxy"}}<p class="problem srow-problem" id="socks-proxy-problem">{{.}}</p>{{end}}
     </div>
-    <div class="srow">
+    <div class="srow" data-kinds="http">
       <label class="srow-copy" for="http_headers">
         <span>request headers</span>
-        <small id="http-headers-hint">http only. enter a JSON object with header names and string values.</small>
+        <small id="http-headers-hint">enter a JSON object with header names and string values.</small>
       </label>
       <div class="srow-control"><textarea id="http_headers" name="http_headers" rows="3" maxlength="8192"
         placeholder='{"Origin":"https://example.com"}' autocapitalize="none" spellcheck="false"
@@ -118,22 +118,22 @@
         {{if index .Problems "http_headers"}}aria-invalid="true"{{end}}>{{.Monitor.HTTPHeaders}}</textarea></div>
       {{with index .Problems "http_headers"}}<p class="problem srow-problem" id="http-headers-problem">{{.}}</p>{{end}}
     </div>
-    <div class="srow">
-      <label class="srow-copy" for="accepted_status_codes"><span>accepted status codes</span><small id="accepted-status-codes-hint">http only. enter codes or ranges separated by commas, such as 200-299, 401. leave blank to accept 200-299.</small></label>
+    <div class="srow" data-kinds="http">
+      <label class="srow-copy" for="accepted_status_codes"><span>accepted status codes</span><small id="accepted-status-codes-hint">enter codes or ranges separated by commas, such as 200-299, 401. leave blank to accept 200-299.</small></label>
       <div class="srow-control"><input id="accepted_status_codes" name="accepted_status_codes" value="{{.Monitor.AcceptedStatusCodes}}" maxlength="1000" spellcheck="false" aria-describedby="accepted-status-codes-hint{{if index .Problems "accepted_status_codes"}} accepted-status-codes-problem{{end}}"{{if index .Problems "accepted_status_codes"}} aria-invalid="true"{{end}}></div>
       {{with index .Problems "accepted_status_codes"}}<p class="problem srow-problem" id="accepted-status-codes-problem">{{.}}</p>{{end}}
     </div>
-    <div class="srow">
-      <label class="srow-copy" for="keyword"><span>keyword</span><small>http only. the check fails when the response does not contain this text.</small></label>
+    <div class="srow" data-kinds="http">
+      <label class="srow-copy" for="keyword"><span>keyword</span><small>the check fails when the response does not contain this text.</small></label>
       <div class="srow-control"><input id="keyword" name="keyword" value="{{.Monitor.Keyword}}" maxlength="200"{{if index .Problems "keyword"}} aria-invalid="true" aria-describedby="keyword-problem"{{end}}></div>
       {{with index .Problems "keyword"}}<p class="problem srow-problem" id="keyword-problem">{{.}}</p>{{end}}
     </div>
-    <label class="srow">
-      <span class="srow-copy"><span>ignore tls errors</span><small>http, quic and smtp over tls. accept a certificate that is self-signed, expired or for another name.</small></span>
+    <label class="srow" data-kinds="http quic smtp">
+      <span class="srow-copy"><span>ignore tls errors</span><small>for https, quic and smtp over tls. accept a certificate that is self-signed, expired or for another name.</small></span>
       <span class="srow-control"><input class="switch" type="checkbox" name="ignore_tls_errors"{{if .Monitor.IgnoreTLSErrors}} checked{{end}}></span>
     </label>
-    <div class="srow">
-      <label class="srow-copy" for="dane"><span>validate with dane</span><small id="dane-hint">https only. accept the certificate only when it matches the target's dnssec-signed tlsa records. needs a validating resolver in /etc/resolv.conf.</small></label>
+    <div class="srow" data-kinds="http">
+      <label class="srow-copy" for="dane"><span>validate with dane</span><small id="dane-hint">for https targets. accept the certificate only when it matches the target's dnssec-signed tlsa records. needs a validating resolver in /etc/resolv.conf.</small></label>
       <div class="srow-control"><input class="switch" type="checkbox" id="dane" name="dane"{{if .Monitor.DANE}} checked{{end}} aria-describedby="dane-hint{{if index .Problems "dane"}} dane-problem{{end}}"{{if index .Problems "dane"}} aria-invalid="true"{{end}}></div>
       {{with index .Problems "dane"}}<p class="problem srow-problem" id="dane-problem">{{.}}</p>{{end}}
     </div>
