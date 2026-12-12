@@ -59,6 +59,9 @@ table.dense :is(a.with-icon, .cell-note, .cell-text) {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* the row's own name keeps the longer cap. the other text columns are
+   shorter, so a table of several of them fits the content width. */
+table.dense td :is(.cell-note, .cell-text) { max-inline-size: min(22ch, 35vw); }
 code { font-family: var(--font-mono); font-size: var(--text-sm); }
 
 /* state: a word, a colour and a shape together */
