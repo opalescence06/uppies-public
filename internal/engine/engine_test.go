@@ -431,4 +431,45 @@ func TestCheckOnceJudgesAGroupFromItsMembers(t *testing.T) {
 	if len(checks) != 1 || checks[0].OK || checks[0].Error != "db is down" || group.Tracker.Status != health.Down {
 		t.Fatalf("group checks %+v, status %s; want one failed check naming db and the group down", checks, group.Tracker.Status)
 	}
+
+	member, err := st.Monitor(ctx, memberID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	member.Paused = true
+	if err := st.UpdateMonitor(ctx, member); err != nil {
+		t.Fatal(err)
+	}
+	group, _, err = e.checkOnce(ctx, group)
+	if err != nil {
+		t.Fatal(err)
+	}
+	checks, err = st.RecentChecks(ctx, groupID, 10)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(checks) != 1 || group.Tracker.Status != health.Down {
+		t.Fatalf("paused member: got %d group checks and status %s", len(checks), group.Tracker.Status)
+	}
+
+	member.Paused = false
+	if err := st.UpdateMonitor(ctx, member); err != nil {
+		t.Fatal(err)
+	}
+	if err := st.RecordCheck(ctx, store.CheckResult{
+		MonitorID: memberID, AtMs: 3, OK: true,
+		Step: health.Step{Tracker: health.Tracker{Status: health.Up}, Change: health.WentUp},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := e.checkOnce(ctx, group); err != nil {
+		t.Fatal(err)
+	}
+	events, err := st.RecentEvents(ctx, 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(events) != 1 || events[0].Kind != "monitor_up" || events[0].MonitorID.Int64 != groupID {
+		t.Fatalf("expected a group recovery event, got %+v", events)
+	}
 }

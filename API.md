@@ -195,10 +195,14 @@ ping, use a hostname or address without a scheme or port.
 
 A group monitor makes no connection. On each check it reads the confirmed
 state of its members. Paused members and members still in the `unknown`
-state are not counted. With no counted member, the group records no check
-and stays `unknown`. Otherwise the check fails by `group_rule`, its latency
-is the highest last latency among the counted members that are up, and its
-error names the members that are down. Retries, recovery checks, incidents
+state are not counted. When no members count, the group records no check
+and keeps its last confirmed status. A new group stays `unknown` until it
+has a result. Pausing the last member of a down group leaves the outage
+open. Recovery checks resume when a member counts again.
+
+The `group_rule` determines whether a check fails. Group latency is the
+highest last latency among the counted members that are up. The error
+names the members that are down. Retries, recovery checks, incidents
 and alerts then work as for other kinds. A group cannot contain itself or
 another group, and a member of a group cannot become a group: these requests
 get `422 invalid_field` on `member_ids` or `kind`. `member_ids` or a
