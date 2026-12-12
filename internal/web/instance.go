@@ -340,7 +340,7 @@ func (s *Server) handleSaveInstance(w http.ResponseWriter, r *http.Request) {
 	page.Instance.PublicList = r.PostForm.Get("public_list") == "on"
 	page.Problems = make(map[string]string)
 	if page.Instance.Name == "" || len(page.Instance.Name) > 60 {
-		page.Problems["name"] = "give the site a name of 1 to 60 characters."
+		page.Problems["name"] = "give the site a name of up to 60 bytes."
 	}
 	if r.PostForm.Has("public_url") {
 		page.Instance.PublicURL = strings.TrimSpace(r.PostForm.Get("public_url"))
@@ -376,7 +376,7 @@ func (s *Server) handleSaveInstance(w http.ResponseWriter, r *http.Request) {
 	if r.PostForm.Has("nav_links") {
 		page.Instance.NavLinks = strings.TrimSpace(r.PostForm.Get("nav_links"))
 		if len(page.Instance.NavLinks) > 2000 {
-			page.Problems["nav_links"] = "keep the navbar links to 2000 characters."
+			page.Problems["nav_links"] = "use up to 2,000 bytes for navbar links."
 		} else if _, problem := parseNavLinks(page.Instance.NavLinks); problem != "" {
 			page.Problems["nav_links"] = problem
 		}
@@ -409,7 +409,7 @@ func (s *Server) usersPage(r *http.Request) (usersPage, error) {
 		return page, err
 	}
 	page.Users, err = s.store.Users(r.Context())
-	notices := map[string]string{"added": "the account was added.", "removed": "the account was removed.", "password": "your password was changed. other devices were signed out."}
+	notices := map[string]string{"added": "the account was added.", "removed": "the account was removed.", "password": "your password was changed. you were signed out of all other sessions."}
 	page.Notice = notices[r.URL.Query().Get("done")]
 	return page, err
 }
@@ -443,7 +443,7 @@ func (s *Server) handleCreateUser(w http.ResponseWriter, r *http.Request) {
 	password := r.PostForm.Get("password")
 	problems := make(map[string]string)
 	if username == "" || len(username) > 64 {
-		problems["username"] = "choose a username of 1 to 64 characters."
+		problems["username"] = "enter a username of up to 64 bytes."
 	}
 	if len(password) < minPasswordLen {
 		problems["password"] = "choose a password of at least 10 characters."

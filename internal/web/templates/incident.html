@@ -15,7 +15,7 @@
   <li>started <strong><time datetime="{{rfc3339 .Incident.StartedAtMs}}">{{local $.Chrome.Location .Incident.StartedAtMs}}</time></strong></li>
   {{if .Affected}}<li>affects <strong>{{range $i, $name := .Affected}}{{if $i}}, {{end}}{{$name}}{{end}}</strong></li>{{end}}
 </ul>
-{{if not .Incident.Published}}{{template "warning" "this is a draft. only you can see it. publishing shows it and every update below on the status page."}}{{end}}
+{{if not .Incident.Published}}{{template "warning" "admins can see this draft. publish it to show the incident and its updates on the status page."}}{{end}}
 
 <section aria-labelledby="updates-heading">
   <h2 id="updates-heading">updates</h2>

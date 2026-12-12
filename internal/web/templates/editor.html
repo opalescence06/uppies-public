@@ -55,7 +55,7 @@
               </span>
             </li>
             {{end}}
-            <li class="empty-row muted">{{if .Category}}nothing in this category yet. drag a monitor here.{{else}}every monitor on this page is in a category.{{end}}</li>
+            <li class="empty-row muted">{{if .Category}}nothing in this category yet. drag a monitor here.{{else}}no monitors without a category.{{end}}</li>
           </ol>
         </section>
         {{end}}
@@ -137,7 +137,7 @@
         </div>
         <div class="savebar"><button class="button" type="submit">save the look</button></div>
       </form>
-      <p class="hint">the name, links, timezone, logo and the rest are under <a href="/admin/projects/{{.Project.ID}}/settings">settings</a>.</p>
+      <p class="hint">change the name, links or logo in <a href="/admin/projects/{{.Project.ID}}/settings">settings</a>.</p>
     </section>
   </div>
   <div class="editor-preview">

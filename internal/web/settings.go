@@ -181,7 +181,7 @@ func (s *Server) handleUpdateSettings(w http.ResponseWriter, r *http.Request) {
 	p.Backfill = choice(form, "backfill", backfills, p.Backfill, problems)
 
 	if p.Name == "" || len(p.Name) > 120 {
-		problems["name"] = "give the status page a name of 1 to 120 characters."
+		problems["name"] = "give the status page a name of up to 120 bytes."
 	}
 	if len(p.Tagline) > 200 {
 		problems["tagline"] = "keep the tagline to 200 characters."
@@ -203,7 +203,7 @@ func (s *Server) handleUpdateSettings(w http.ResponseWriter, r *http.Request) {
 		problems["theme"] = "choose a theme."
 	}
 	if len(p.CustomCSS) > 20000 {
-		problems["custom_css"] = "keep the custom css to 20000 characters."
+		problems["custom_css"] = "use up to 20,000 bytes of custom css."
 	}
 	if len(p.FooterText) > 500 {
 		problems["footer_text"] = "keep the footer text to 500 characters."

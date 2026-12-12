@@ -267,7 +267,7 @@ func TestMonitorDetailPagesAndBadges(t *testing.T) {
 	// The chart choices retain their windows, and the address can set the accent.
 	for path, want := range map[string]string{
 		public + "/88x31.svg?show=bars":          "uptime of api per day over 27 days",
-		public + "/88x31.svg?show=line":          "response time of api over 24 hours, at most",
+		public + "/88x31.svg?show=line":          "highest half-hour average response time for api over 24 hours:",
 		public + "/88x31.svg?show=p99&color=200": "hsl(200 45% 32%)",
 	} {
 		if status, image := s.get(t, s.anonymous, path); status != http.StatusOK || !strings.Contains(image, want) {

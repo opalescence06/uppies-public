@@ -5,12 +5,12 @@
 </div>
 
 {{if .Rows}}
-<dl class="stats stats-overview" aria-label="monitors by state">
+<dl class="stats stats-overview" aria-label="monitor and incident counts">
   <div class="stat"><dt>up</dt><dd><span class="stat-value">{{.Up}}</span> <span class="meta">of {{.Total}}</span></dd></div>
   <div class="stat"><dt>down</dt><dd><span class="stat-value{{if .Down}} state-down{{end}}">{{.Down}}</span></dd></div>
-  <div class="stat"><dt>open incidents</dt><dd><span class="stat-value{{if .OpenIncidents}} state-warn{{end}}">{{.OpenIncidents}}</span></dd></div>
+  <div class="stat"><dt>open public incidents</dt><dd><span class="stat-value{{if .OpenIncidents}} state-warn{{end}}">{{.OpenIncidents}}</span></dd></div>
   <div class="stat"><dt>paused</dt><dd><span class="stat-value">{{.Paused}}</span></dd></div>
-  <div class="stat"><dt>not checked yet</dt><dd><span class="stat-value">{{.Waiting}}</span></dd></div>
+  <div class="stat"><dt>status unconfirmed</dt><dd><span class="stat-value">{{.Waiting}}</span></dd></div>
 </dl>
 {{end}}
 

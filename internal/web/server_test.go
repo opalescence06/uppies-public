@@ -232,7 +232,7 @@ func TestStatusPageShowsOnlyWhatIsPublic(t *testing.T) {
 		t.Fatalf("status page: got %d, want 200", status)
 	}
 	checkedAt := time.UnixMilli(nowMs).UTC().Format(time.RFC3339)
-	for _, want := range []string{`<h1 class="banner-text">everything is down.</h1>`, "payments api", `last check <time datetime="` + checkedAt + `"`} {
+	for _, want := range []string{`<h1 class="banner-text">all monitors counted in the overall status are down.</h1>`, "payments api", `last check <time datetime="` + checkedAt + `"`} {
 		if !strings.Contains(page, want) {
 			t.Errorf("status page is missing %q", want)
 		}
@@ -399,7 +399,7 @@ func TestStatusPageFollowsTheProjectSettings(t *testing.T) {
 	}
 
 	_, page := s.get(t, s.anonymous, "/s/acme")
-	for _, want := range []string{"Acme Cloud", "how our services are doing", `href="https://acme.example"`, "website", "everything is up.", "30 days ago"} {
+	for _, want := range []string{"Acme Cloud", "how our services are doing", `href="https://acme.example"`, "website", "all monitors counted in the overall status are up.", "30 days ago"} {
 		if !strings.Contains(page, want) {
 			t.Errorf("status page is missing %q", want)
 		}
@@ -1116,7 +1116,7 @@ func TestPlannedMaintenanceIsAnnouncedAndShownWhileRunning(t *testing.T) {
 		t.Fatalf("upcoming window: got %d, want 303", resp.StatusCode)
 	}
 	_, page := s.get(t, s.anonymous, "/s/acme")
-	if !strings.Contains(page, "database upgrade") || !strings.Contains(page, "everything is up.") {
+	if !strings.Contains(page, "database upgrade") || !strings.Contains(page, "all monitors counted in the overall status are up.") {
 		t.Error("an upcoming window must be announced while the page still says everything is up")
 	}
 
@@ -1233,7 +1233,7 @@ func TestEarlierUpdatesCanBeEdited(t *testing.T) {
 		t.Fatal(err)
 	}
 	reopened := fmt.Sprintf(`<dialog id="edit-update-%d" aria-labelledby="edit-update-%d-heading" data-open-on-load>`, first.ID, first.ID)
-	if resp.StatusCode != http.StatusUnprocessableEntity || !strings.Contains(string(refused), reopened) || !strings.Contains(string(refused), "write an update of 1 to 5000 characters.") {
+	if resp.StatusCode != http.StatusUnprocessableEntity || !strings.Contains(string(refused), reopened) || !strings.Contains(string(refused), "write an update of up to 5,000 bytes.") {
 		t.Errorf("an empty edit: got %d, want 422 with that update's form open and its problem", resp.StatusCode)
 	}
 	notTheirs := fmt.Sprintf("/admin/incidents/%d/updates/%d/edit", incidentID, otherIncident.Updates[0].ID)
@@ -1323,7 +1323,7 @@ func TestScopedMaintenanceNoticeAndEndedHistory(t *testing.T) {
 		t.Fatalf("add update: got %d, want 303", response.StatusCode)
 	}
 	_, public := s.get(t, s.anonymous, "/s/acme")
-	if !strings.Contains(public, "everything is up.") || strings.Count(public, "under maintenance") != 1 ||
+	if !strings.Contains(public, "all monitors counted in the overall status are up.") || strings.Count(public, "under maintenance") != 1 ||
 		!strings.Contains(public, "until further notice") || !strings.Contains(public, "The first task has finished.") {
 		t.Fatal("scoped notice did not mask just the selected monitor and show its update")
 	}
@@ -1345,7 +1345,7 @@ func TestScopedMaintenanceNoticeAndEndedHistory(t *testing.T) {
 		}
 		return row
 	}
-	if row := listRow("acme"); !strings.Contains(row, "1 of 1 up") || !strings.Contains(row, "all up") {
+	if row := listRow("acme"); !strings.Contains(row, "1 of 1 up") || !strings.Contains(row, "operational") {
 		t.Error("the public list must count only the uncovered monitor")
 	}
 	if row := listRow("other"); !strings.Contains(row, "0 of 1 up") || !strings.Contains(row, "problems") {
@@ -1368,7 +1368,7 @@ func TestScopedMaintenanceNoticeAndEndedHistory(t *testing.T) {
 		t.Fatalf("end window: got %d, want 303", response.StatusCode)
 	}
 	_, public = s.get(t, s.anonymous, "/s/acme")
-	if strings.Contains(public, "Open database work") || !strings.Contains(public, "everything is down.") {
+	if strings.Contains(public, "Open database work") || !strings.Contains(public, "all monitors counted in the overall status are down.") {
 		t.Fatal("ending the window did not restore component status and retire the notice")
 	}
 	if row := listRow("acme"); !strings.Contains(row, "0 of 1 up") || !strings.Contains(row, "problems") {
@@ -1424,7 +1424,7 @@ func TestOverviewSumsUpEveryProject(t *testing.T) {
 		`<span class="stat-value">1</span> <span class="meta">of 2</span>`, // one of two monitors is up
 		`<span class="stat-value state-down">1</span>`,                     // one is down
 		"beta api is down",
-		"a draft incident is ready to publish",
+		"unpublished incident draft",
 		"alpha project", "beta project", "1 down", // the sidebar lists both projects and flags the one with an outage
 	} {
 		if !strings.Contains(page, want) {

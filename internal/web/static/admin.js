@@ -572,7 +572,7 @@ async function saveForm(form) {
   try {
     response = await fetch(form.action, { method: "POST", body });
   } catch {
-    toast("not saved. the server did not answer.", true);
+    toast("could not confirm the save. check your connection and try again.", true);
     return false;
   }
   if (!response.ok) {

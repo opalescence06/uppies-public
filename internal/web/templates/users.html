@@ -27,7 +27,7 @@
       {{with index .Problems "current"}}<p class="problem srow-problem">{{.}}</p>{{end}}
     </div>
     <div class="srow">
-      <label class="srow-copy" for="new"><span>new password</span><small>at least 10 characters. your other devices are signed out.</small></label>
+      <label class="srow-copy" for="new"><span>new password</span><small>use at least 10 characters. changing your password signs you out of other sessions, including other browsers on this device.</small></label>
       <div class="srow-control"><input id="new" name="new" type="password" autocomplete="new-password" required minlength="10"{{if index .Problems "new"}} aria-invalid="true"{{end}}></div>
       {{with index .Problems "new"}}<p class="problem srow-problem">{{.}}</p>{{end}}
     </div>

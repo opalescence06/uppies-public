@@ -286,7 +286,7 @@ func (s *Server) fail(w http.ResponseWriter, r *http.Request, err error) {
 		s.render(w, r, http.StatusRequestEntityTooLarge, "error.html", errorPage{
 			Chrome:  chrome{Title: "too large", Auth: true},
 			Heading: "that form is too large.",
-			Message: "shorten the text and send it again.",
+			Message: "shorten the text or choose a smaller file, then try again.",
 		})
 	default:
 		s.log.Error("request failed", "method", r.Method, "path", r.URL.Path, "error", err)

@@ -231,7 +231,7 @@ func (s *Server) dashboard(r *http.Request) (dashboardPage, error) {
 			}
 			if draftID, drafted := draftOf[row.ID]; drafted {
 				listed[draftID] = true
-				item.Note = "a draft incident is ready to publish"
+				item.Note = "unpublished incident draft"
 				item.Href = fmt.Sprintf("/admin/incidents/%d", draftID)
 			}
 			page.Attention = append(page.Attention, item)
@@ -353,7 +353,7 @@ func (s *Server) handleCreateProject(w http.ResponseWriter, r *http.Request) {
 	slug := strings.TrimSpace(r.PostForm.Get("slug"))
 	problems := make(map[string]string)
 	if name == "" || len(name) > 120 {
-		problems["name"] = "give the status page a name of 1 to 120 characters."
+		problems["name"] = "give the status page a name of up to 120 bytes."
 	}
 	if !slugPattern.MatchString(slug) {
 		problems["slug"] = "use lowercase letters, digits and hyphens, for example my-product."
@@ -731,7 +731,7 @@ func parseMonitorForm(form url.Values, m store.Monitor) (store.Monitor, map[stri
 	}
 
 	if m.Name == "" || len(m.Name) > 120 {
-		problems["name"] = "give the monitor a name of 1 to 120 characters."
+		problems["name"] = "give the monitor a name of up to 120 bytes."
 	}
 	if len(m.Target) > 2048 {
 		problems["target"] = "the target is too long."
@@ -893,7 +893,7 @@ func (s *Server) handleCreateIncident(w http.ResponseWriter, r *http.Request) {
 	}
 	in.MonitorIDs = monitorIDs
 	if in.Title == "" || len(in.Title) > 200 {
-		problems["title"] = "give the incident a title of 1 to 200 characters."
+		problems["title"] = "give the incident a title of up to 200 bytes."
 	}
 	if !slices.Contains(store.IncidentImpacts, in.Impact) {
 		problems["impact"] = "choose an impact."
@@ -905,7 +905,7 @@ func (s *Server) handleCreateIncident(w http.ResponseWriter, r *http.Request) {
 		problems["update_title"] = "use up to 200 characters for the update title."
 	}
 	if update.Body == "" || len(update.Body) > 5000 {
-		problems["message"] = "write a first update of 1 to 5000 characters."
+		problems["message"] = "write a first update of up to 5,000 bytes."
 	}
 	if len(problems) > 0 {
 		page.Incident, page.Update, page.Problems = in, update, problems
@@ -996,7 +996,7 @@ func (s *Server) handleAddIncidentUpdate(w http.ResponseWriter, r *http.Request)
 		problems["update_title"] = "use up to 200 characters for the update title."
 	}
 	if update.Body == "" || len(update.Body) > 5000 {
-		problems["message"] = "write an update of 1 to 5000 characters."
+		problems["message"] = "write an update of up to 5,000 bytes."
 	}
 	if len(problems) > 0 {
 		page.Update, page.Problems = update, problems
@@ -1036,7 +1036,7 @@ func (s *Server) handleEditIncidentUpdate(w http.ResponseWriter, r *http.Request
 		problems["update_title"] = "use up to 200 characters for the update title."
 	}
 	if draft.Body == "" || len(draft.Body) > 5000 {
-		problems["message"] = "write an update of 1 to 5000 characters."
+		problems["message"] = "write an update of up to 5,000 bytes."
 	}
 	if len(problems) > 0 {
 		page.Editing, page.EditDraft, page.EditProblems = updateID, draft, problems

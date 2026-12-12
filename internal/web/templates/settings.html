@@ -3,7 +3,7 @@
 <div class="settings">
 <h1>settings</h1>
 <nav class="tabs" aria-label="settings sections">
-  <a href="#pane-general" data-tab="general">general</a><a href="#pane-look" data-tab="look">look</a><a href="#pane-images" data-tab="images">logo</a><a href="#pane-advanced" data-tab="advanced">advanced</a><a href="#pane-badge" data-tab="badge">badge</a>
+  <a href="#pane-general" data-tab="general">general</a><a href="#pane-look" data-tab="look">look</a><a href="#pane-images" data-tab="images">logo and favicon</a><a href="#pane-advanced" data-tab="advanced">advanced</a><a href="#pane-badge" data-tab="badge">badge</a>
 </nav>
 {{if .Problems}}{{template "error" "some settings were not saved. the fields with a problem are marked below."}}{{end}}
 
@@ -17,7 +17,7 @@
       {{with index .Problems "name"}}<p class="problem srow-problem">{{.}}</p>{{end}}
     </div>
     <div class="srow">
-      <label class="srow-copy" for="tagline"><span>tagline</span><small>one line under the name on the list of status pages and in link previews.</small></label>
+      <label class="srow-copy" for="tagline"><span>tagline</span><small>add a short line for link previews and the rows and cards layouts on the public homepage.</small></label>
       <div class="srow-control"><input id="tagline" name="tagline" value="{{.Project.Tagline}}" maxlength="200"{{if index .Problems "tagline"}} aria-invalid="true"{{end}}></div>
       {{with index .Problems "tagline"}}<p class="problem srow-problem">{{.}}</p>{{end}}
     </div>
@@ -79,10 +79,10 @@
   <h2 class="group-title">look</h2>
   <div class="group">
     <div class="srow">
-      <label class="srow-copy" for="navbar_brand"><span>navbar appearance</span></label>
+      <label class="srow-copy" for="navbar_brand"><span>logo and name display</span></label>
       <div class="srow-control"><select id="navbar_brand" name="navbar_brand"{{if index .Problems "navbar_brand"}} aria-invalid="true" aria-describedby="navbar-brand-problem"{{end}}>
         <option value="icon"{{if eq .Project.NavbarBrand "icon"}} selected{{end}}>icon or logo only</option>
-        <option value="icon-name"{{if eq .Project.NavbarBrand "icon-name"}} selected{{end}}>icon or logo and name</option>
+        <option value="icon-name"{{if eq .Project.NavbarBrand "icon-name"}} selected{{end}}>name with logo if set</option>
         <option value="name"{{if eq .Project.NavbarBrand "name"}} selected{{end}}>name only</option>
       </select></div>
       {{with index .Problems "navbar_brand"}}<p class="problem srow-problem" id="navbar-brand-problem">{{.}}</p>{{end}}
@@ -132,7 +132,7 @@
       {{with index .Problems "history_days"}}<p class="problem srow-problem">{{.}}</p>{{end}}
     </div>
     <div class="srow">
-      <div class="srow-copy" id="backfill-label"><span>days without data</span><small>how to draw the days before a monitor was first checked. the uptime figure never counts them.</small></div>
+      <div class="srow-copy" id="backfill-label"><span>days without data</span><small>choose how days without check data look in the uptime bars. those days stay out of the uptime percentage.</small></div>
       <div class="srow-control"><div class="segmented" role="radiogroup" aria-labelledby="backfill-label">
         {{range .Backfills}}<label><input type="radio" name="backfill" value="{{.}}"{{if eq . $.Project.Backfill}} checked{{end}}><span>{{if eq . "none"}}no data{{else}}{{.}}{{end}}</span></label>{{end}}
       </div></div>
@@ -181,7 +181,7 @@
 <form method="post" action="/admin/projects/{{.Project.ID}}/images" enctype="multipart/form-data" data-autosave>
   <div class="group">
     <div class="srow">
-      <label class="srow-copy" for="logo"><span>logo</span><small>shown next to the name. png, jpeg, webp, gif or svg, up to 512 KB.</small></label>
+      <label class="srow-copy" for="logo"><span>logo</span><small>this logo appears in the navbar if you choose to show it. use png, jpeg, webp, gif or svg up to 512 KB.</small></label>
       <div class="srow-control">
         {{with index .Images "logo"}}<img class="logo-preview" src="/s/{{$.Project.Slug}}/images/logo?v={{.}}" width="48" height="48" alt="the current logo">{{end}}
         <input id="logo" name="logo" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml"{{if index .Problems "logo"}} aria-invalid="true"{{end}}>
@@ -224,7 +224,7 @@
 <div class="group">
   {{range .Components}}
   <div class="srow">
-    <span class="srow-copy"><span>{{.Name}}</span><small class="target">/s/{{$.Project.Slug}}/monitors/{{.MonitorID}}/88x31.png?show=status, uptime, p50, p90, p95 or p99</small></span>
+    <span class="srow-copy"><span>{{.Name}}</span><small class="target">/s/{{$.Project.Slug}}/monitors/{{.MonitorID}}/88x31.png?show=status</small><small>replace <code>status</code> with <code>uptime</code>, <code>bars</code>, <code>line</code>, <code>p50</code>, <code>p90</code>, <code>p95</code> or <code>p99</code> to change what the badge shows.</small></span>
     <span class="srow-control badge-row">
       <img class="badge88" src="/s/{{$.Project.Slug}}/monitors/{{.MonitorID}}/88x31.png?show=status" width="88" height="31" alt="the state of {{.Name}}">
       <img class="badge88" src="/s/{{$.Project.Slug}}/monitors/{{.MonitorID}}/88x31.png?show=uptime" width="88" height="31" alt="the uptime of {{.Name}}">

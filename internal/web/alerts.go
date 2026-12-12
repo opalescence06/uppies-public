@@ -207,7 +207,7 @@ func (s *Server) handleTestChannel(w http.ResponseWriter, r *http.Request) {
 		Down: true, Error: "this is a test alert from uppies", At: s.now(),
 	}
 	status := http.StatusOK
-	page.Notice = "the test alert was delivered."
+	page.Notice = "the test alert was sent."
 	if err := alert.Deliver(ctx, s.mailer, channel, event, time.Second); err != nil {
 		status = http.StatusBadGateway
 		page.NoticeFailed = true

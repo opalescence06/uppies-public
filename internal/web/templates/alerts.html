@@ -1,7 +1,7 @@
 {{define "main"}}
 <div class="settings">
 <h1>alerts</h1>
-<p class="muted">where uppies sends a message when a monitor goes down, when it recovers, and before a certificate expires. each monitor chooses which of these it alerts.</p>
+<p class="muted">uppies sends outage, recovery and certificate expiry alerts to the channels you select for each monitor.</p>
 {{with .Notice}}{{if $.NoticeFailed}}{{template "error" .}}{{else}}{{template "success" .}}{{end}}{{end}}
 <div class="title-row group-title">
   <h2>channels</h2>
@@ -25,7 +25,7 @@
   <p class="empty">no channels yet, so nobody is told about outages.</p>
   {{end}}
 </div>
-<p class="hint">a new channel is alerted by every monitor there is. a monitor added later chooses its channels in its settings.</p>
+<p class="hint">uppies adds new channels to all existing monitors. a new monitor starts with all channels selected.</p>
 <dialog id="add-channel" aria-labelledby="add-channel-heading"{{if or .FormChannel.ID .Problems}} data-open-on-load{{end}}>
   <h2 id="add-channel-heading">{{if .FormChannel.ID}}edit webhook body{{else}}add an alert channel{{end}}</h2>
   <form class="form" method="post" action="/admin/alerts{{if .FormChannel.ID}}/{{.FormChannel.ID}}/body{{end}}">

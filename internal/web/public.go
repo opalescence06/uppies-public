@@ -171,7 +171,7 @@ func indexSummary(projects []indexProject) (state, sentence string) {
 	}
 	switch {
 	case troubled == 0:
-		return state, "every status page is fine."
+		return state, "no monitor outages in the status page summaries."
 	case troubled == 1:
 		return state, fmt.Sprintf("1 of %d status pages has a problem.", len(projects))
 	default:
@@ -182,7 +182,7 @@ func indexSummary(projects []indexProject) (state, sentence string) {
 // upCount says how many of the monitors are up, in the words of the list.
 func upCount(monitors []store.Monitor) string {
 	if len(monitors) == 0 {
-		return "no monitors"
+		return "no monitors in the overall status"
 	}
 	up := 0
 	for _, m := range monitors {
@@ -194,7 +194,7 @@ func upCount(monitors []store.Monitor) string {
 }
 
 // indexWords names a status page's state in the public list.
-var indexWords = map[string]string{stateOK: "all up", stateDown: "problems", stateWarn: "incident", stateNone: "waiting"}
+var indexWords = map[string]string{stateOK: "operational", stateDown: "problems", stateWarn: "incident", stateNone: "waiting"}
 
 // requestHost returns the hostname a request was sent to, lowercase and without a port.
 func requestHost(r *http.Request) string {
@@ -627,7 +627,7 @@ func componentState(m store.Monitor) (state, word string) {
 	case m.Tracker.Status == health.Up:
 		return stateOK, "operational"
 	default:
-		return stateNone, "waiting for the first check"
+		return stateNone, "status unconfirmed"
 	}
 }
 
@@ -654,11 +654,11 @@ var overallIcons = map[overallStatus]string{
 var listIcons = map[string]string{stateOK: "check", stateWarn: "warning", stateDown: "cross", stateNone: "dash"}
 
 var overallViews = map[overallStatus]struct{ state, text string }{
-	overallUp:          {stateOK, "everything is up."},
-	overallPartial:     {stateDown, "some things are down."},
-	overallDown:        {stateDown, "everything is down."},
-	overallIncident:    {stateWarn, "we're looking into a problem."},
-	overallWaiting:     {stateNone, "waiting for the first checks."},
+	overallUp:          {stateOK, "all monitors counted in the overall status are up."},
+	overallPartial:     {stateDown, "some monitors counted in the overall status are down."},
+	overallDown:        {stateDown, "all monitors counted in the overall status are down."},
+	overallIncident:    {stateWarn, "there is an open incident."},
+	overallWaiting:     {stateNone, "overall monitor status is unavailable."},
 	overallMaintenance: {stateNone, "planned maintenance is under way."},
 }
 
@@ -809,7 +809,7 @@ func latencyLine(rollups []store.DayRollup, todayStartMs int64, historyDays int)
 		date := time.UnixMilli(d.DayStartMs).UTC().Format("2006-01-02")
 		labels[(d.DayStartMs-firstDayMs)/dayMs] = fmt.Sprintf("%s: %d ms on average", date, d.LatencyAvgMs)
 	}
-	return strings.TrimSpace(b.String()), labels, fmt.Sprintf("%d ms on average, %d ms at most", sum/days, peak)
+	return strings.TrimSpace(b.String()), labels, fmt.Sprintf("%d ms average of daily values, %d ms highest daily average", sum/days, peak)
 }
 
 // backfillStates maps a project's backfill choice to the state its unmeasured days are drawn in.

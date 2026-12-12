@@ -74,10 +74,10 @@
 
 <section aria-labelledby="history-heading">
   <div class="title-row title-ruled">
-    <h2 id="history-heading">past incidents</h2>
+    <h2 id="history-heading">recent incidents</h2>
     <a class="meta" href="/s/{{.Project.Slug}}/history{{with .TZ}}?tz={{.}}{{end}}">incident history</a>
   </div>
-  {{if .Calm}}<p class="muted">no incidents in the last 7 days.</p>{{else}}{{template "days" (pair .Recent .Zone)}}{{end}}
+  {{if .Calm}}<p class="muted">no incidents started in the last 7 days.</p>{{else}}{{template "days" (pair .Recent .Zone)}}{{end}}
 </section>
 
 <div class="zone-picker meta">
