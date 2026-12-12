@@ -129,7 +129,7 @@
       {{with index .Problems "keyword"}}<p class="problem srow-problem" id="keyword-problem">{{.}}</p>{{end}}
     </div>
     <label class="srow" data-kinds="http quic smtp">
-      <span class="srow-copy"><span>skip tls certificate verification</span><small>skip certificate verification for https, quic and smtp checks with a <code>smtps://</code> target.</small></span>
+      <span class="srow-copy"><span>skip tls certificate verification</span><small>applies to https, quic and <code>smtps://</code> checks. use it for a certificate that is self-signed, expired or for another name.</small></span>
       <span class="srow-control"><input class="switch" type="checkbox" name="ignore_tls_errors"{{if .Monitor.IgnoreTLSErrors}} checked{{end}}></span>
     </label>
     <div class="srow" data-kinds="http">
