@@ -1472,6 +1472,32 @@ func TestEasyLookSettingsReachTheThemeStylesheet(t *testing.T) {
 	}
 }
 
+func TestHistoryIncludesIncidentsBeyondTheFirstTwoHundred(t *testing.T) {
+	s := newSite(t)
+	ctx := t.Context()
+	projectID, err := s.store.CreateProject(ctx, "busy", "Busy", 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	start := time.Date(2024, time.January, 1, 12, 0, 0, 0, time.UTC)
+	for i := range 201 {
+		at := start.AddDate(0, 0, i).UnixMilli()
+		_, err := s.store.CreateIncident(ctx, store.Incident{
+			ProjectID: projectID, Title: fmt.Sprintf("outage #%d", i), Impact: "major",
+			Status: "resolved", Published: true, StartedAtMs: at,
+		}, store.IncidentUpdate{Body: fmt.Sprintf("update #%d", i)}, at)
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	_, page := s.get(t, s.anonymous, "/s/busy/history?year=2024&page=11")
+	for _, want := range []string{"201 incidents in 2024", "jan 1, 2024: 1 incident", "outage #0", "update #0"} {
+		if !strings.Contains(page, want) {
+			t.Errorf("missing %q on the oldest page", want)
+		}
+	}
+}
+
 func TestIncidentHistoryPageListsAYearAndHidesDrafts(t *testing.T) {
 	ctx := context.Background()
 	s := newSite(t)
