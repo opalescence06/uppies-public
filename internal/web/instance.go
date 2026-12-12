@@ -179,8 +179,7 @@ func (s *Server) handleSaveSignInPage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := r.ParseMultipartForm(maxBackgroundUploadBytes); err != nil {
-		var tooLarge *http.MaxBytesError
-		if !errors.As(err, &tooLarge) {
+		if _, ok := errors.AsType[*http.MaxBytesError](err); !ok {
 			s.fail(w, r, err)
 			return
 		}

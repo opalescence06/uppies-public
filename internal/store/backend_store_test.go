@@ -134,6 +134,17 @@ func TestDatabaseBackendWorkflow(t *testing.T) {
 				t.Fatalf("outage lifecycle: %+v", incidents)
 			}
 
+			_, err = s.CreateIncident(ctx, Incident{
+				ProjectID: project, Title: "Investigating", Impact: "major", Status: "investigating",
+				Published: true, StartedAtMs: now,
+			}, IncidentUpdate{Body: "Checking reports."}, now)
+			check(err)
+			counts, err := s.ActiveIncidentCounts(ctx, nil)
+			check(err)
+			if counts[project] != 1 {
+				t.Fatalf("active public incidents = %d, want 1", counts[project])
+			}
+
 			const webhookBody = `{"body":"{{text}}"}`
 			_, err = s.CreateAlertChannel(ctx, AlertChannel{
 				Kind: "webhook", URL: "https://alerts.example.test", WebhookBody: webhookBody,

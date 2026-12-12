@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"database/sql"
+	"slices"
 	"strings"
 )
 
@@ -225,13 +226,22 @@ func scanIncident(row rowScanner, in *Incident, extra ...any) error {
 	return row.Scan(append(columns, extra...)...)
 }
 
-// incidents loads the newest incidents matching the condition, then their
-// updates and monitors with one query each. args holds the condition's
-// values followed by the row limit.
+const newestIncidentsFirst = " order by i.started_at_ms desc, i.id desc"
+
 func (s *Store) incidents(ctx context.Context, condition string, args ...any) ([]Incident, error) {
-	const newestFirst = " order by i.started_at_ms desc, i.id desc"
-	rows, err := s.db.QueryContext(ctx,
-		"select "+incidentSummaryColumns+" from incidents i where "+condition+newestFirst+" limit ?", args...)
+	incidents, err := s.incidentSummaries(ctx, condition+newestIncidentsFirst+" limit ?", args...)
+	if err != nil {
+		return nil, err
+	}
+	details := make([]*Incident, len(incidents))
+	for i := range incidents {
+		details[i] = &incidents[i]
+	}
+	return incidents, s.loadIncidentDetails(ctx, details)
+}
+
+func (s *Store) incidentSummaries(ctx context.Context, filter string, args ...any) ([]Incident, error) {
+	rows, err := s.db.QueryContext(ctx, "select "+incidentSummaryColumns+" from incidents i where "+filter, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -244,14 +254,7 @@ func (s *Store) incidents(ctx context.Context, condition string, args ...any) ([
 		}
 		incidents = append(incidents, in)
 	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	details := make([]*Incident, len(incidents))
-	for i := range incidents {
-		details[i] = &incidents[i]
-	}
-	return incidents, s.loadIncidentDetails(ctx, details)
+	return incidents, rows.Err()
 }
 
 // loadIncidentDetails fills in the updates, newest first, and the affected
@@ -306,10 +309,18 @@ func (s *Store) loadIncidentDetails(ctx context.Context, incidents []*Incident) 
 	return links.Err()
 }
 
-// PublishedIncidentsBetween returns a project's public incidents that started
-// in [fromMs, toMs), newest first.
-func (s *Store) PublishedIncidentsBetween(ctx context.Context, projectID, fromMs, toMs int64) ([]Incident, error) {
-	return s.incidents(ctx,
-		"i.project_id = ? and i.published = 1 and i.started_at_ms >= ? and i.started_at_ms < ?",
-		projectID, fromMs, toMs, maxIncidentsPerPage)
+// PublishedIncidentHistory returns the full calendar range without update bodies.
+func (s *Store) PublishedIncidentHistory(ctx context.Context, projectID, fromMs, toMs int64) ([]Incident, error) {
+	return s.incidentSummaries(ctx, "i.project_id = ? and i.published = 1"+incidentStartsBetween+newestIncidentsFirst,
+		projectID, fromMs, toMs)
+}
+
+// LoadIncidentDetails loads only the visible days. One day can exceed the usual query limit.
+func (s *Store) LoadIncidentDetails(ctx context.Context, incidents []*Incident) error {
+	for batch := range slices.Chunk(incidents, maxIncidentsPerPage) {
+		if err := s.loadIncidentDetails(ctx, batch); err != nil {
+			return err
+		}
+	}
+	return nil
 }

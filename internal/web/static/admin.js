@@ -575,6 +575,10 @@ async function saveForm(form) {
     toast("could not confirm the save. check your connection and try again.", true);
     return false;
   }
+  if (new URL(response.url).pathname === "/admin/login") {
+    toast("changes not saved. sign in again in another tab, then retry.", true);
+    return false;
+  }
   if (!response.ok) {
     HTMLFormElement.prototype.submit.call(form);
     return false;

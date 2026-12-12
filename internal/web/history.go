@@ -311,7 +311,7 @@ func (s *Server) handleHistory(w http.ResponseWriter, r *http.Request) {
 		year = now.Year()
 	}
 	from := time.Date(year, time.January, 1, 0, 0, 0, 0, yearZone)
-	incidents, err := s.store.PublishedIncidentsBetween(ctx, project.ID, from.UnixMilli(), from.AddDate(1, 0, 0).UnixMilli())
+	incidents, err := s.store.PublishedIncidentHistory(ctx, project.ID, from.UnixMilli(), from.AddDate(1, 0, 0).UnixMilli())
 	if err != nil {
 		s.fail(w, r, err)
 		return
@@ -332,7 +332,7 @@ func (s *Server) handleHistory(w http.ResponseWriter, r *http.Request) {
 	}
 	views := make([]incidentView, 0, len(incidents))
 	for _, in := range incidents {
-		views = append(views, newIncidentView(in, names))
+		views = append(views, incidentView{Incident: in})
 	}
 
 	page := historyPage{
@@ -356,6 +356,21 @@ func (s *Server) handleHistory(w http.ResponseWriter, r *http.Request) {
 	// A missing or impossible page number means the first page.
 	requested, _ := strconv.Atoi(r.URL.Query().Get("page"))
 	page.Days, page.Page, page.Older, page.Newer = paginate(groups, requested, timelinePerPage)
+	var visible []*store.Incident
+	for _, day := range page.Days {
+		for i := range day.Incidents {
+			visible = append(visible, &day.Incidents[i].Incident)
+		}
+	}
+	if err := s.store.LoadIncidentDetails(ctx, visible); err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	for _, day := range page.Days {
+		for i, view := range day.Incidents {
+			day.Incidents[i] = newIncidentView(view.Incident, names)
+		}
+	}
 	if year < now.Year() {
 		page.NextYear = year + 1
 	}

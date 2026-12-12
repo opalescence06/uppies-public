@@ -124,6 +124,7 @@ func TestIndexIncidentHistoryShowsPublishedSummariesFromEveryPage(t *testing.T) 
 		}
 		checkHTML(page, []string{
 			"href=\"/incidents\">full incident history", ">dec 31, 2025</h3>",
+			"1 of 2 status pages has a problem.", "incident</span>",
 			"href=\"/s/core/history?year=2026\"", "Core &amp; Checkout",
 			"href=\"/s/edge/history?year=2025\"", "Active network incident", "monitoring",
 			`<div class="update-body md"><p>incident update body</p>`,
