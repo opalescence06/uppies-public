@@ -314,6 +314,10 @@ func (s *Server) indexRows(ctx context.Context, projects []store.Project, nowMs 
 	if err != nil {
 		return nil, err
 	}
+	incidents, err := s.store.ActiveIncidentCounts(ctx, maintenance)
+	if err != nil {
+		return nil, err
+	}
 	var rollups map[int64][]store.DayRollup
 	todayStartMs := store.DayStartMs(nowMs)
 	if showUptime {
@@ -329,7 +333,7 @@ func (s *Server) indexRows(ctx context.Context, projects []store.Project, nowMs 
 	rows := make([]indexProject, 0, len(projects))
 	for _, p := range projects {
 		monitors := counted[p.ID]
-		status, current := currentPageStatus(monitors, maintenance[p.ID], 0)
+		status, current := currentPageStatus(monitors, maintenance[p.ID], incidents[p.ID])
 		state := overallViews[status].state
 		row := indexProject{Project: p, State: state, Word: indexWords[state], Count: upCount(current)}
 		if status == overallMaintenance {
