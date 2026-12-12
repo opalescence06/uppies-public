@@ -184,7 +184,7 @@ func (s *Server) handleSaveSignInPage(w http.ResponseWriter, r *http.Request) {
 			s.fail(w, r, err)
 			return
 		}
-		page.Problems = map[string]string{"background": "the file is larger than 2048 KB."}
+		page.Problems = map[string]string{"background": "use an image up to 2 MB."}
 		s.render(w, r, http.StatusUnprocessableEntity, "appearance.html", page)
 		return
 	}
@@ -409,7 +409,7 @@ func (s *Server) usersPage(r *http.Request) (usersPage, error) {
 		return page, err
 	}
 	page.Users, err = s.store.Users(r.Context())
-	notices := map[string]string{"added": "the account was added.", "removed": "the account was removed.", "password": "your password was changed. you were signed out of all other sessions."}
+	notices := map[string]string{"added": "the account was added.", "removed": "the account was deleted.", "password": "your password was changed. you were signed out of all other sessions."}
 	page.Notice = notices[r.URL.Query().Get("done")]
 	return page, err
 }
@@ -515,12 +515,12 @@ func (s *Server) handleDeleteUser(w http.ResponseWriter, r *http.Request) {
 	}
 	// You cannot remove the account you are signed in with, and the last one always stays.
 	if id == me {
-		s.renderUserProblems(w, r, "", map[string]string{"delete": "you cannot remove your own account. sign in as someone else to do that."})
+		s.renderUserProblems(w, r, "", map[string]string{"delete": "you cannot delete your own account. sign in with another admin account to delete it."})
 		return
 	}
 	err = s.store.DeleteUser(r.Context(), id)
 	if errors.Is(err, store.ErrLastUser) {
-		s.renderUserProblems(w, r, "", map[string]string{"delete": "the last account cannot be removed."})
+		s.renderUserProblems(w, r, "", map[string]string{"delete": "the last account cannot be deleted."})
 		return
 	}
 	if err != nil {

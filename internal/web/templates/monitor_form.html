@@ -39,7 +39,7 @@
 <div class="pane" id="pane-settings" data-pane="settings">
 {{end}}
 {{if .Saved}}{{template "success" "saved."}}{{end}}
-{{if .Problems}}{{template "error" "the monitor was not saved. the fields with a problem are marked below."}}{{end}}
+{{if .Problems}}{{template "error" "changes were not saved. check the fields marked below."}}{{end}}
 {{with .PushURL}}
 <div class="admonition admonition-info">{{template "icon" "info"}}<div>
   <p>have your job request this address after each run. after the first report, a missed deadline counts as a failed check. the retry setting controls when the monitor goes down.</p>
@@ -62,7 +62,7 @@
       {{with index .Problems "tags"}}<p class="problem srow-problem" id="tags-problem">{{.}}</p>{{end}}
     </div>
     <div class="srow">
-      <label class="srow-copy" for="kind"><span>kind</span><small id="kind-hint">a push monitor waits for a scheduled job to report in. a group combines the states of its members.</small></label>
+      <label class="srow-copy" for="kind"><span>type</span><small id="kind-hint">a push monitor waits for a scheduled job to report in. a group combines the states of its members.</small></label>
       <div class="srow-control"><select id="kind" name="kind" aria-describedby="kind-hint{{if index .Problems "kind"}} kind-problem{{end}}"{{if index .Problems "kind"}} aria-invalid="true"{{end}}>
         {{range .Kinds}}<option value="{{.}}"{{if eq . $.Monitor.Kind}} selected{{end}}>{{kindLabel .}}</option>{{end}}
       </select></div>
@@ -110,7 +110,7 @@
     <div class="srow" data-kinds="http">
       <label class="srow-copy" for="http_headers">
         <span>request headers</span>
-        <small id="http-headers-hint">enter a JSON object with header names and string values.</small>
+        <small id="http-headers-hint">enter a json object with header names and string values.</small>
       </label>
       <div class="srow-control"><textarea id="http_headers" name="http_headers" rows="3" maxlength="8192"
         placeholder='{"Origin":"https://example.com"}' autocapitalize="none" spellcheck="false"
@@ -184,7 +184,7 @@
       <div class="srow-control"><select id="auto_resolve_incident" name="auto_resolve_incident" aria-describedby="auto-resolve-hint{{if index .Problems "auto_resolve_incident"}} auto-resolve-problem{{end}}"{{if index .Problems "auto_resolve_incident"}} aria-invalid="true"{{end}}>
         <option value="off"{{if eq .Monitor.AutoResolveIncident "off"}} selected{{end}}>do nothing</option>
         <option value="drafts"{{if eq .Monitor.AutoResolveIncident "drafts"}} selected{{end}}>resolve drafts only</option>
-        <option value="all"{{if eq .Monitor.AutoResolveIncident "all"}} selected{{end}}>resolve drafts and published</option>
+        <option value="all"{{if eq .Monitor.AutoResolveIncident "all"}} selected{{end}}>resolve drafts and published incidents</option>
       </select></div>
       {{with index .Problems "auto_resolve_incident"}}<p class="problem srow-problem" id="auto-resolve-problem">{{.}}</p>{{end}}
     </div>
@@ -205,7 +205,7 @@
     </label>
   </div>
   <div class="savebar">
-    <button class="button" type="submit">{{if .Editing}}save monitor{{else}}add monitor{{end}}</button>
+    <button class="button" type="submit">{{if .Editing}}save monitor{{else}}create monitor{{end}}</button>
     <a class="button quiet" href="/admin/monitors">cancel</a>
     {{if .Editing}}<button class="button danger push-end" type="button" data-open-dialog="delete-monitor">{{template "icon" "trash"}}delete monitor</button>{{end}}
   </div>
@@ -237,7 +237,7 @@
         </div></div>
       </div>
       <div class="srow">
-        <div class="srow-copy" id="b-color-label"><span>accent colour</span><small>the first swatch follows the monitor’s state.</small></div>
+        <div class="srow-copy" id="b-color-label"><span>accent colour</span><small>the first swatch follows the monitor's state.</small></div>
         <div class="srow-control"><div class="swatches" role="radiogroup" aria-labelledby="b-color-label">
           <label class="swatch swatch-state" title="follow the monitor's state"><input type="radio" name="b_color" value=""{{if not .Badge.Color}} checked{{end}}><span class="visually-hidden">follow the monitor's state</span></label>
           {{range .Badge.Swatches}}<label class="swatch swatch-{{.}}"><input type="radio" name="b_color" value="{{.}}"{{if eq (print .) $.Badge.Color}} checked{{end}}><span class="visually-hidden">hue {{.}}</span></label>{{end}}

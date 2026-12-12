@@ -3,7 +3,7 @@
 <div class="title-row">
   <h1>{{.Project.Name}}</h1>
   <span class="actions">
-    <a class="button quiet" href="/s/{{.Project.Slug}}">{{template "icon" "external-link"}}status page</a>
+    <a class="button quiet" href="/s/{{.Project.Slug}}">{{template "icon" "external-link"}}view status page</a>
     <a class="button" href="/admin/projects/{{.Project.ID}}/editor">{{template "icon" "pencil"}}editor</a>
     <a class="button quiet" href="/admin/projects/{{.Project.ID}}/settings">{{template "icon" "settings"}}settings</a>
   </span>
@@ -11,7 +11,7 @@
 <nav class="tabs" aria-label="sections of this status page">
   <a href="#pane-monitors" data-tab="monitors">monitors</a><a href="#pane-incidents" data-tab="incidents">incidents</a><a href="#pane-timeline" data-tab="timeline">timeline</a><a href="#pane-delete" data-tab="delete">delete</a>
 </nav>
-{{if .Problems}}{{template "error" "that was not saved. the fields with a problem are marked below."}}{{end}}
+{{if .Problems}}{{template "error" "changes were not saved. check the fields marked below."}}{{end}}
 
 <div class="pane" id="pane-monitors" data-pane="monitors">
 <section aria-labelledby="monitors-heading">
@@ -22,7 +22,7 @@
   {{if .Monitors}}
   <div class="panel table-scroll">
   <table class="dense">
-    <thead><tr><th scope="col">monitor</th><th scope="col">state</th><th scope="col">last {{len (index .Monitors 0).Days}} days</th><th scope="col" class="number">uptime</th><th scope="col">last check</th><th scope="col" class="number">latency</th></tr></thead>
+    <thead><tr><th scope="col">monitor</th><th scope="col">state</th><th scope="col">last {{len (index .Monitors 0).Days}} days</th><th scope="col" class="number">uptime</th><th scope="col">last check</th><th scope="col" class="number">response time</th></tr></thead>
     <tbody>
       {{range .Monitors}}
       <tr>

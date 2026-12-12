@@ -164,7 +164,7 @@ func (s *Server) handleIndexIncidents(w http.ResponseWriter, r *http.Request) {
 	state, _ := indexSummary(rows)
 	page := indexIncidentsArchivePage{
 		indexSite: s.newIndexSite(ctx, instance, state, instance.Name+" incident history",
-			"Incident history across the status pages for "+instance.Name+"."),
+			"incident history across the status pages for "+instance.Name+"."),
 		IncidentHistory: history,
 		Calendar:        calendar,
 		Filtered:        year != 0,

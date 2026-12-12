@@ -251,7 +251,7 @@ func (s *Server) dashboard(r *http.Request) (dashboardPage, error) {
 			page.OpenIncidents++
 			item.Note = "open incident, " + in.Status
 		} else {
-			item.Note = "draft incident, not on the status page"
+			item.Note = "unpublished incident draft"
 		}
 		page.Attention = append(page.Attention, item)
 	}
@@ -479,7 +479,7 @@ func (s *Server) handleCreateMaintenance(w http.ResponseWriter, r *http.Request)
 	}
 	form.MonitorIDs = selected
 	if apiText("title", form.Title, 1, 200) != nil {
-		problems["title"] = "give the window a title of 1 to 200 characters."
+		problems["title"] = "give the maintenance window a title of 1 to 200 characters."
 	}
 	starts, err := time.ParseInLocation(dateTimeLayout, form.Starts, page.Zone)
 	if err != nil {

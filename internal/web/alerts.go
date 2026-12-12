@@ -75,7 +75,7 @@ func (s *Server) handleCreateChannel(w http.ResponseWriter, r *http.Request) {
 	}
 	problems := make(map[string]string)
 	if !slices.Contains(store.AlertChannelKinds, channel.Kind) {
-		problems["kind"] = "choose a kind."
+		problems["kind"] = "choose a channel type."
 	}
 	validate := alert.ValidateURL
 	if channel.Kind == "email" {
@@ -211,7 +211,7 @@ func (s *Server) handleTestChannel(w http.ResponseWriter, r *http.Request) {
 	if err := alert.Deliver(ctx, s.mailer, channel, event, time.Second); err != nil {
 		status = http.StatusBadGateway
 		page.NoticeFailed = true
-		page.Notice = "the test alert could not be delivered: " + err.Error() + "."
+		page.Notice = "could not send the test alert. " + err.Error() + "."
 	}
 	s.render(w, r, status, "alerts.html", page)
 }

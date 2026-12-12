@@ -19,7 +19,7 @@
 <div class="settings">
   {{if .Secret}}
   <h1>copy your api token</h1>
-  <p class="muted">save the token for {{.Name}} now. this is the only time it is shown.</p>
+  <p class="muted">copy the token for {{.Name}} now. uppies shows it only once.</p>
   <p class="target"><code>{{.Secret}}</code></p>
   <p class="hint">expires <time datetime="{{rfc3339 .ExpiresMs}}">{{local $.Chrome.Location .ExpiresMs}}</time>.</p>
   <a class="button" href="/admin/api-tokens">done</a>

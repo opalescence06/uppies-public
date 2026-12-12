@@ -13,7 +13,7 @@
     <div class="field">
       <label class="visually-hidden" for="filter-state">state</label>
       <select id="filter-state" data-table-filter="state">
-        <option value="">all states</option><option value="ok">operational</option><option value="down">down</option><option value="paused">paused</option><option value="none">waiting</option>
+        <option value="">all states</option><option value="ok">operational</option><option value="down">down</option><option value="paused">paused</option><option value="none">status unconfirmed</option>
       </select>
     </div>
     <div class="field">
@@ -45,7 +45,7 @@
 <form method="post" action="/admin/monitors/order" data-order id="searched-table">
   <div class="panel table-scroll">
   <table class="dense">
-    <thead><tr><th scope="col" class="grip-cell"><span class="visually-hidden">drag to reorder</span></th><th scope="col">monitor</th><th scope="col">state</th><th scope="col">status pages</th><th scope="col">last check</th><th scope="col" class="number">latency</th></tr></thead>
+    <thead><tr><th scope="col" class="grip-cell"><span class="visually-hidden">drag to reorder</span></th><th scope="col">monitor</th><th scope="col">state</th><th scope="col">status pages</th><th scope="col">last check</th><th scope="col" class="number">response time</th></tr></thead>
     <tbody>
       {{range .Rows}}
       <tr draggable="true" data-drag="row" data-state="{{if .Paused}}paused{{else}}{{.State}}{{end}}" data-kind="{{.Kind}}" data-page="{{range .Pages}} {{.ID}}{{else}}none{{end}}" data-tag="{{range .TagList}} {{.Key}}{{end}}" data-search-text="{{.Name}}{{if and (ne .Kind "push") (ne .Kind "group")}} {{.Target}}{{end}} {{.Word}} {{.Tags}}{{range .Pages}} {{.Name}}{{end}}">
@@ -60,7 +60,7 @@
           <span class="state state-{{.State}}">{{template "mark" .State}}{{.Word}}</span>
           {{if and .LastError (eq .State "down")}}{{template "table-note" .LastError}}{{end}}
         </td>
-        <td>{{if .Pages}}{{template "table-page-links" .Pages}}{{else}}<span class="muted">on none</span>{{end}}</td>
+        <td>{{if .Pages}}{{template "table-page-links" .Pages}}{{else}}<span class="muted">none</span>{{end}}</td>
         <td>{{if .LastCheckAtMs}}<time datetime="{{rfc3339 .LastCheckAtMs}}">{{local $.Chrome.Location .LastCheckAtMs}}</time>{{else}}<span class="muted">not yet</span>{{end}}</td>
         <td class="number">{{if and .LastCheckAtMs (eq .State "ok") (ne .Kind "push")}}{{.LastLatencyMs}} ms{{end}}</td>
       </tr>
@@ -72,6 +72,6 @@
 </form>
 <p class="hint" data-order-hint>drag a monitor to change its place in this list.</p>
 {{else}}
-<p class="panel empty">no monitors yet. <a href="/admin/monitors/new">add the first one</a> to start checking.</p>
+<p class="panel empty">no monitors yet. <a href="/admin/monitors/new">create a monitor</a> to start checking.</p>
 {{end}}
 {{end}}

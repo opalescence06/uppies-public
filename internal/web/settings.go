@@ -156,7 +156,7 @@ func (s *Server) handleUpdateSettings(w http.ResponseWriter, r *http.Request) {
 	if _, problem := parseNavLinks(p.NavLinks); problem != "" {
 		problems["nav_links"] = problem
 	} else if len(p.NavLinks) > 2000 {
-		problems["nav_links"] = "the links are too long."
+		problems["nav_links"] = "use up to 2,000 bytes for navbar links."
 	}
 	p.ShowPoweredBy = form.Get("show_powered_by") == "on"
 	p.NoIndex = form.Get("noindex") == "on"
@@ -194,7 +194,7 @@ func (s *Server) handleUpdateSettings(w http.ResponseWriter, r *http.Request) {
 	}
 	if p.HomepageURL != "" {
 		if len(p.HomepageURL) > 2048 {
-			problems["homepage_url"] = "the url is too long."
+			problems["homepage_url"] = "use up to 2,048 bytes for the site homepage url."
 		} else if err := alert.ValidateURL(p.HomepageURL); err != nil {
 			problems["homepage_url"] = err.Error() + "."
 		}

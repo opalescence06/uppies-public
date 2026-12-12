@@ -18,7 +18,7 @@
     <span class="srow-control">
       {{if eq .Kind "webhook"}}<a class="button quiet" href="/admin/alerts?edit_body={{.ID}}">edit body</a>{{end}}
       <form method="post" action="/admin/alerts/{{.ID}}/test"><button class="button quiet" type="submit">send test</button></form>
-      <form method="post" action="/admin/alerts/{{.ID}}/delete"><button class="button quiet" type="submit">remove</button></form>
+      <form method="post" action="/admin/alerts/{{.ID}}/delete"><button class="button quiet" type="submit">delete channel</button></form>
     </span>
   </div>
   {{else}}
@@ -34,11 +34,11 @@
     <input type="hidden" name="url" value="{{.FormChannel.URL}}">
     {{else}}
     <div class="field">
-      <label for="kind">kind</label>
+      <label for="kind">channel type</label>
       <select id="kind" name="kind" aria-describedby="kind-hint">
         {{range .ChannelKinds}}<option value="{{.}}"{{if eq . $.FormChannel.Kind}} selected{{end}}>{{.}}</option>{{end}}
       </select>
-      <p class="hint" id="kind-hint">webhook sends JSON. discord and slack send one line of text to an incoming webhook. email needs uppies to be started with an smtp server.</p>
+      <p class="hint" id="kind-hint">webhooks send json. discord and slack use incoming webhooks. email requires an smtp server configured in uppies.</p>
       {{with index .Problems "kind"}}<p class="problem">{{.}}</p>{{end}}
     </div>
     <div class="field">
@@ -54,7 +54,7 @@
         aria-describedby="webhook-body-hint{{if index .Problems "webhook_body"}} webhook-body-problem{{end}}"
         {{if index .Problems "webhook_body"}}aria-invalid="true" autofocus{{end}}>{{.FormChannel.WebhookBody}}</textarea>
       <p class="hint" id="webhook-body-hint">
-        optional JSON object for webhook channels. leave blank to send the default body.
+        optional json object for webhook channels. leave blank to send the default body.
         use placeholders such as <code>&#123;&#123;monitor&#125;&#125;</code> in string values.
         available fields are <code>event</code>, <code>project</code>, <code>monitor</code>, <code>target</code>,
         <code>error</code>, <code>at</code>, <code>down_for_seconds</code>, and <code>text</code>.

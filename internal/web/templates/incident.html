@@ -5,7 +5,7 @@
   <span class="actions">
     {{if not .Incident.Published}}<form method="post" action="/admin/incidents/{{.Incident.ID}}/publish"><button class="button" type="submit">publish</button></form>{{end}}
     <button class="button{{if not .Incident.Published}} quiet{{end}}" type="button" data-open-dialog="add-update">{{template "icon" "plus"}}add update</button>
-    <button class="button quiet" type="button" data-open-dialog="delete-incident">{{template "icon" "trash"}}delete</button>
+    <button class="button quiet" type="button" data-open-dialog="delete-incident">{{template "icon" "trash"}}delete incident</button>
   </span>
 </div>
 <ul class="facts">
@@ -47,7 +47,7 @@
       {{if $editing}}{{with index $.EditProblems "update_title"}}<p class="problem" id="edit-title-{{$draft.ID}}-problem">{{.}}</p>{{end}}{{end}}
     </div>
     <div class="field">
-      <label for="edit-message-{{.ID}}">what changed</label>
+      <label for="edit-message-{{.ID}}">update text</label>
       <textarea id="edit-message-{{.ID}}" name="message" rows="5" required maxlength="5000" aria-describedby="edit-message-{{.ID}}-hint{{if and $editing (index $.EditProblems "message")}} edit-message-{{.ID}}-problem{{end}}"{{if and $editing (index $.EditProblems "message")}} aria-invalid="true"{{end}}>{{$draft.Body}}</textarea>
       {{template "markdown-hint" (printf "edit-message-%d-hint" .ID)}}
       {{if $editing}}{{with index $.EditProblems "message"}}<p class="problem" id="edit-message-{{$draft.ID}}-problem">{{.}}</p>{{end}}{{end}}
@@ -74,7 +74,7 @@
       {{with index .Problems "update_title"}}<p class="problem" id="update-title-problem">{{.}}</p>{{end}}
     </div>
     <div class="field">
-      <label for="message">what changed</label>
+      <label for="message">update text</label>
       <textarea id="message" name="message" rows="5" required maxlength="5000" aria-describedby="message-hint{{if index .Problems "message"}} message-problem{{end}}"{{if index .Problems "message"}} aria-invalid="true"{{end}}>{{.Update.Body}}</textarea>
       {{template "markdown-hint" "message-hint"}}
       {{with index .Problems "message"}}<p class="problem" id="message-problem">{{.}}</p>{{end}}

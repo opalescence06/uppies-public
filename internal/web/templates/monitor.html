@@ -3,7 +3,7 @@
 {{define "main"}}
 {{template "site-bar" (pair . "monitor")}}
 <header class="page-head">
-  <p class="meta"><a href="/s/{{.Project.Slug}}{{with .TZ}}?tz={{.}}{{end}}">all components</a></p>
+  <p class="meta"><a href="/s/{{.Project.Slug}}{{with .TZ}}?tz={{.}}{{end}}">view status page</a></p>
   <div class="title-row">
     <h1>{{.Monitor.Name}}</h1>
     <span class="state state-{{.State}}">{{template "mark" .State}}{{.Word}}</span>

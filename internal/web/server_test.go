@@ -996,7 +996,7 @@ func TestMonitorsBelongToTheInstallAndKeepTheirOrder(t *testing.T) {
 		}
 	}
 	_, page := s.get(t, s.admin, "/admin/monitors")
-	inOrder(page, []string{"database", "on none", "website", "Acme"})
+	inOrder(page, []string{"database", ">none</span>", "website", "Acme"})
 	// The list is arranged by sending its items in the new order.
 	monitors, err := s.store.Monitors(ctx)
 	if err != nil || len(monitors) != 2 {
@@ -1026,7 +1026,7 @@ func TestMonitorsBelongToTheInstallAndKeepTheirOrder(t *testing.T) {
 		t.Fatalf("arrange: got %d, want 303", resp.StatusCode)
 	}
 	_, page = s.get(t, s.admin, "/admin/monitors")
-	inOrder(page, []string{"website", "Acme", "database", "on none"})
+	inOrder(page, []string{"website", "Acme", "database", ">none</span>"})
 	// Only the monitor that was put on the page is public there.
 	if _, status := s.get(t, s.anonymous, "/s/acme"); !strings.Contains(status, "website") || strings.Contains(status, "database") || strings.Contains(status, "private check") {
 		t.Error("the status page must show the placed monitor without its private tags")

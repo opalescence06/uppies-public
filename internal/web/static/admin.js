@@ -579,7 +579,7 @@ async function saveForm(form) {
     HTMLFormElement.prototype.submit.call(form);
     return false;
   }
-  toast("saved");
+  toast("saved.");
   for (const frame of document.querySelectorAll("iframe[data-preview]")) {
     frame.contentWindow.location.reload();
   }

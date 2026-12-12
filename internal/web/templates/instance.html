@@ -41,7 +41,7 @@
       {{with index .Problems "list_announcement"}}<p class="problem srow-problem" id="list-announcement-problem">{{.}}</p>{{end}}
     </div>
     <div class="srow">
-      <label class="srow-copy" for="list_announcement_color"><span>announcement color</span></label>
+      <label class="srow-copy" for="list_announcement_color"><span>announcement colour</span></label>
       <div class="srow-control"><select id="list_announcement_color" name="list_announcement_color"{{if index .Problems "list_announcement_color"}} aria-invalid="true" aria-describedby="list-announcement-color-problem"{{end}}>
         {{range .AnnouncementColors}}<option value="{{.}}"{{if eq . (or $.Instance.ListAnnouncementColor "blue")}} selected{{end}}>{{.}}</option>{{end}}
       </select></div>
@@ -51,7 +51,7 @@
   <h2 class="group-title">homepage footer</h2>
   <div class="group">
     <div class="srow">
-      <label class="srow-copy" for="list_footer_text"><span>footer text</span><small>markdown works here.</small></label>
+      <label class="srow-copy" for="list_footer_text"><span>footer text</span><small>you can use markdown.</small></label>
       <div class="srow-control"><input id="list_footer_text" name="list_footer_text" value="{{.Instance.ListFooterText}}" maxlength="500"{{if index .Problems "list_footer_text"}} aria-invalid="true" aria-describedby="list-footer-problem"{{end}}></div>
       {{with index .Problems "list_footer_text"}}<p class="problem srow-problem" id="list-footer-problem">{{.}}</p>{{end}}
     </div>

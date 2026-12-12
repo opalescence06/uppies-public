@@ -41,7 +41,7 @@ func (s *Server) handleMaintenanceHistory(w http.ResponseWriter, r *http.Request
 	}
 	zone := s.adminZone(r.Context()).Zone
 	page := maintenanceHistoryPage{
-		Chrome: s.adminChrome(r, "maintenance history"), Project: project, Zone: zone, Windows: windows, Before: before,
+		Chrome: s.adminChrome(r, "all maintenance windows"), Project: project, Zone: zone, Windows: windows, Before: before,
 	}
 	if len(windows) > timelinePageSize {
 		page.Windows = windows[:timelinePageSize]

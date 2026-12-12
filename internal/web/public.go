@@ -194,7 +194,7 @@ func upCount(monitors []store.Monitor) string {
 }
 
 // indexWords names a status page's state in the public list.
-var indexWords = map[string]string{stateOK: "operational", stateDown: "problems", stateWarn: "incident", stateNone: "waiting"}
+var indexWords = map[string]string{stateOK: "operational", stateDown: "problems", stateWarn: "incident", stateNone: "status unconfirmed"}
 
 // requestHost returns the hostname a request was sent to, lowercase and without a port.
 func requestHost(r *http.Request) string {
@@ -263,7 +263,7 @@ func (s *Server) handlePublicList(w http.ResponseWriter, r *http.Request) {
 	}
 	page.State, page.Summary = indexSummary(page.Projects)
 	page.indexSite = s.newIndexSite(ctx, instance, page.State, instance.Name+" status",
-		"Service status and incident history for "+instance.Name+".")
+		"service status and incident history for "+instance.Name+".")
 	page.Chrome.Zone = visitorZone(r, instance).Name
 	page.Chrome.Auth = page.Layout == "compact"
 	page.Chrome.SignInLink = true
@@ -609,7 +609,7 @@ func (s *Server) statusPage(r *http.Request, project store.Project) (statusPage,
 	page.BannerState, page.BannerText = overallViews[status].state, overallViews[status].text
 	page.BannerIcon = overallIcons[page.Overall]
 	if page.Overall == overallWaiting && len(counted) == 0 && len(monitors) > 0 {
-		page.BannerText = "no components affect overall status."
+		page.BannerText = "no monitors count toward the overall status."
 	}
 	if len(counted) > 0 && !slices.ContainsFunc(counted, func(m store.Monitor) bool { return !m.Paused }) {
 		// Nothing is being checked, which is neither up nor waiting.
