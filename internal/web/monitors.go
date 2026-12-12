@@ -383,7 +383,7 @@ type monitorTag struct {
 func monitorTags(text string) []string {
 	var tags []string
 	seen := make(map[string]bool)
-	for _, part := range strings.Split(text, ",") {
+	for part := range strings.SplitSeq(text, ",") {
 		name := strings.Join(strings.Fields(part), " ")
 		key := strings.ToLower(name)
 		if key != "" && !seen[key] {
