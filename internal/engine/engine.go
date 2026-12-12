@@ -66,6 +66,7 @@ func (e *Engine) Reload() {
 func (e *Engine) Run(ctx context.Context) error {
 	prune := time.NewTicker(pruneEvery)
 	defer prune.Stop()
+	defer e.alerts.Wait()
 
 	for {
 		monitors, err := e.store.Monitors(ctx)
@@ -87,7 +88,6 @@ func (e *Engine) Run(ctx context.Context) error {
 			case <-ctx.Done():
 				stop()
 				loops.Wait()
-				e.alerts.Wait()
 				return nil
 			case <-e.reload:
 				reloaded = true

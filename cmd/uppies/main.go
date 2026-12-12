@@ -171,7 +171,10 @@ func run(addr string, backend store.Backend, dbPath, dsn, heartbeatURL string, d
 
 	engineDone := make(chan error, 1)
 	serverDone := make(chan error, 1)
-	go func() { engineDone <- checks.Run(ctx) }()
+	go func() {
+		defer stop()
+		engineDone <- checks.Run(ctx)
+	}()
 	go func() { serverDone <- server.ListenAndServe() }()
 	if heartbeatURL != "" {
 		go engine.Heartbeat(ctx, heartbeatURL, heartbeatEvery, log)
