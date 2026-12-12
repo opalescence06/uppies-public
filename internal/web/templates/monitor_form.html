@@ -82,7 +82,7 @@
       {{with index .Problems "member"}}<p class="problem srow-problem" id="member-problem">{{.}}</p>{{end}}
     </div>
     <div class="srow" data-kinds="group">
-      <label class="srow-copy" for="group_rule"><span>group is down when</span><small id="group-rule-hint">uppies evaluates the rule once at least one unpaused member has a confirmed status.</small></label>
+      <label class="srow-copy" for="group_rule"><span>group is down when</span><small id="group-rule-hint">otherwise the group counts as up.</small></label>
       <div class="srow-control"><select id="group_rule" name="group_rule" aria-describedby="group-rule-hint{{if index .Problems "group_rule"}} group-rule-problem{{end}}"{{if index .Problems "group_rule"}} aria-invalid="true"{{end}}>
         <option value="any"{{if ne .Monitor.GroupRule "all"}} selected{{end}}>any member is down</option>
         <option value="all"{{if eq .Monitor.GroupRule "all"}} selected{{end}}>every member is down</option>

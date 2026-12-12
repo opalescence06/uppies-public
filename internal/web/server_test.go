@@ -232,7 +232,7 @@ func TestStatusPageShowsOnlyWhatIsPublic(t *testing.T) {
 		t.Fatalf("status page: got %d, want 200", status)
 	}
 	checkedAt := time.UnixMilli(nowMs).UTC().Format(time.RFC3339)
-	for _, want := range []string{`<h1 class="banner-text">all monitors counted in the overall status are down.</h1>`, "payments api", `last check <time datetime="` + checkedAt + `"`} {
+	for _, want := range []string{`<h1 class="banner-text">everything is down.</h1>`, "payments api", `last check <time datetime="` + checkedAt + `"`} {
 		if !strings.Contains(page, want) {
 			t.Errorf("status page is missing %q", want)
 		}
@@ -399,7 +399,7 @@ func TestStatusPageFollowsTheProjectSettings(t *testing.T) {
 	}
 
 	_, page := s.get(t, s.anonymous, "/s/acme")
-	for _, want := range []string{"Acme Cloud", "how our services are doing", `href="https://acme.example"`, "website", "all monitors counted in the overall status are up.", "30 days ago"} {
+	for _, want := range []string{"Acme Cloud", "how our services are doing", `href="https://acme.example"`, "website", "everything is up.", "30 days ago"} {
 		if !strings.Contains(page, want) {
 			t.Errorf("status page is missing %q", want)
 		}
@@ -1116,7 +1116,7 @@ func TestPlannedMaintenanceIsAnnouncedAndShownWhileRunning(t *testing.T) {
 		t.Fatalf("upcoming window: got %d, want 303", resp.StatusCode)
 	}
 	_, page := s.get(t, s.anonymous, "/s/acme")
-	if !strings.Contains(page, "database upgrade") || !strings.Contains(page, "all monitors counted in the overall status are up.") {
+	if !strings.Contains(page, "database upgrade") || !strings.Contains(page, "everything is up.") {
 		t.Error("an upcoming window must be announced while the page still says everything is up")
 	}
 
@@ -1323,7 +1323,7 @@ func TestScopedMaintenanceNoticeAndEndedHistory(t *testing.T) {
 		t.Fatalf("add update: got %d, want 303", response.StatusCode)
 	}
 	_, public := s.get(t, s.anonymous, "/s/acme")
-	if !strings.Contains(public, "all monitors counted in the overall status are up.") || strings.Count(public, "under maintenance") != 1 ||
+	if !strings.Contains(public, "everything is up.") || strings.Count(public, "under maintenance") != 1 ||
 		!strings.Contains(public, "until further notice") || !strings.Contains(public, "The first task has finished.") {
 		t.Fatal("scoped notice did not mask just the selected monitor and show its update")
 	}
@@ -1345,7 +1345,7 @@ func TestScopedMaintenanceNoticeAndEndedHistory(t *testing.T) {
 		}
 		return row
 	}
-	if row := listRow("acme"); !strings.Contains(row, "1 of 1 up") || !strings.Contains(row, "operational") {
+	if row := listRow("acme"); !strings.Contains(row, "1 of 1 up") || !strings.Contains(row, "all up") {
 		t.Error("the public list must count only the uncovered monitor")
 	}
 	if row := listRow("other"); !strings.Contains(row, "0 of 1 up") || !strings.Contains(row, "problems") {
@@ -1368,7 +1368,7 @@ func TestScopedMaintenanceNoticeAndEndedHistory(t *testing.T) {
 		t.Fatalf("end window: got %d, want 303", response.StatusCode)
 	}
 	_, public = s.get(t, s.anonymous, "/s/acme")
-	if strings.Contains(public, "Open database work") || !strings.Contains(public, "all monitors counted in the overall status are down.") {
+	if strings.Contains(public, "Open database work") || !strings.Contains(public, "everything is down.") {
 		t.Fatal("ending the window did not restore component status and retire the notice")
 	}
 	if row := listRow("acme"); !strings.Contains(row, "0 of 1 up") || !strings.Contains(row, "problems") {

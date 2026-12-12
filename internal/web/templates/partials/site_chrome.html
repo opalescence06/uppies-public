@@ -46,7 +46,7 @@
     <a href="/s/{{.Project.Slug}}{{with .TZ}}?tz={{.}}{{end}}"{{if eq $section "status"}} aria-current="page"{{end}}>status</a>
     <a href="/s/{{.Project.Slug}}/history{{with .TZ}}?tz={{.}}{{end}}"{{if eq $section "incidents"}} aria-current="page"{{end}}>incidents</a>
     {{template "nav-links" .NavLinks}}
-    {{if ne .Project.NavbarLink "homepage"}}{{with .Project.HomepageURL}}<a href="{{.}}" rel="noopener">{{$.First.Project.Name}} homepage</a>{{end}}{{end}}
+    {{if ne .Project.NavbarLink "homepage"}}{{with .Project.HomepageURL}}<a href="{{.}}" rel="noopener">back to {{$.First.Project.Name}}</a>{{end}}{{end}}
   </nav>
 </header>
 {{template "pinned-announcement" (pair .Project.Announcement .Project.AnnouncementColor)}}

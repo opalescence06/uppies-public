@@ -23,7 +23,7 @@
     <svg class="chart" viewBox="0 0 480 96" preserveAspectRatio="none" role="img" aria-label="average response time per half hour over the last 24 hours, from {{.Samples}} successful checks">{{template "graph-area" .Area}}<polyline points="{{.Line}}"/></svg>
     <div class="spark-days" aria-hidden="true">{{range .Slots}}<span class="day spark-day{{if .Failed}} chart-failed{{end}}" data-tip="{{.Tip}}"></span>{{end}}</div>
   </div>
-  <div class="strip-legend meta"><span>24 hours ago</span><span>half-hour averages from successful checks</span><span>now</span></div>
+  <div class="strip-legend meta"><span>24 hours ago</span><span>one point per half hour</span><span>now</span></div>
   {{else}}
   <p class="muted">no successful checks in the last 24 hours.</p>
   {{end}}

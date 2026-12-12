@@ -207,12 +207,12 @@ func TestBanner(t *testing.T) {
 		wantState       string
 		wantText        string
 	}{
-		{"all up", []store.Monitor{up, up}, 0, stateOK, "all monitors counted in the overall status are up."},
-		{"one of two down", []store.Monitor{up, down}, 0, stateDown, "some monitors counted in the overall status are down."},
-		{"all down", []store.Monitor{down, down}, 0, stateDown, "all monitors counted in the overall status are down."},
-		{"a paused monitor does not count", []store.Monitor{up, pausedDown}, 0, stateOK, "all monitors counted in the overall status are up."},
-		{"up with an open incident", []store.Monitor{up}, 1, stateWarn, "there is an open incident."},
-		{"nothing checked yet", []store.Monitor{unchecked}, 0, stateNone, "overall monitor status is unavailable."},
+		{"all up", []store.Monitor{up, up}, 0, stateOK, "everything is up."},
+		{"one of two down", []store.Monitor{up, down}, 0, stateDown, "some things are down."},
+		{"all down", []store.Monitor{down, down}, 0, stateDown, "everything is down."},
+		{"a paused monitor does not count", []store.Monitor{up, pausedDown}, 0, stateOK, "everything is up."},
+		{"up with an open incident", []store.Monitor{up}, 1, stateWarn, "we're looking into a problem."},
+		{"nothing checked yet", []store.Monitor{unchecked}, 0, stateNone, "waiting for the first checks."},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -240,7 +240,7 @@ func TestIndexSummaryCountsThePagesWithAProblem(t *testing.T) {
 		states        []string
 		state, phrase string
 	}{
-		{[]string{stateOK, stateNone}, stateOK, "no monitor outages in the status page summaries."},
+		{[]string{stateOK, stateNone}, stateOK, "every status page is fine."},
 		{[]string{stateOK, stateWarn}, stateWarn, "1 of 2 status pages has a problem."},
 		{[]string{stateDown, stateWarn, stateOK}, stateDown, "2 of 3 status pages have a problem."},
 	}
@@ -265,7 +265,7 @@ func TestLatencyLine(t *testing.T) {
 	points, labels, caption := latencyLine(rollups, today, 3)
 	// Three days span the box of 300 by 32. The slowest day touches the top
 	// margin (y 2) and a day at half that speed sits halfway down (y 16).
-	if points != "0.0,2.0 300.0,16.0" || caption != "75 ms average of daily values, 100 ms highest daily average" {
+	if points != "0.0,2.0 300.0,16.0" || caption != "75 ms on average, 100 ms at most" {
 		t.Fatalf("got points %q caption %q", points, caption)
 	}
 	// One label per day, oldest first. The day without checks says so.
@@ -277,7 +277,7 @@ func TestLatencyLine(t *testing.T) {
 		t.Fatalf("no data: got points %q, labels %q, caption %q", points, labels, caption)
 	}
 	points, _, caption = latencyLine(rollups[2:], today, 3)
-	if points != "200.0,2.0 300.0,2.0" || caption != "50 ms average of daily values, 50 ms highest daily average" {
+	if points != "200.0,2.0 300.0,2.0" || caption != "50 ms on average, 50 ms at most" {
 		t.Fatalf("one data point: got points %q, caption %q", points, caption)
 	}
 }

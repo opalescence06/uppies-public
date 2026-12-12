@@ -259,7 +259,7 @@ func (s *Server) handleMonitorPage(w http.ResponseWriter, r *http.Request) {
 	page.Chrome.Zone = zoneName
 	// Saved links were checked when they were saved, so a problem here is not expected and shows none.
 	page.NavLinks, _ = parseNavLinks(project.NavLinks)
-	page.Chrome.Description = "current status, uptime, and response times for " + m.Name + " on " + project.Name + "."
+	page.Chrome.Description = "Current status, uptime, and response times for " + m.Name + " on " + project.Name + "."
 	origin := publicOrigin(r, instance.PublicURL)
 	path := "/monitors/" + strconv.FormatInt(m.ID, 10)
 	page.Chrome.BrandLink = navbarDestination(project, page.TZ, instance.PublicURL)

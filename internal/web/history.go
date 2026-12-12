@@ -368,7 +368,7 @@ func (s *Server) handleHistory(w http.ResponseWriter, r *http.Request) {
 		query.Set("page", strconv.Itoa(page.Page))
 		page.Chrome.Title += " · page " + strconv.Itoa(page.Page)
 	}
-	page.Chrome.Description = "incident history and service updates for " + project.Name + "."
+	page.Chrome.Description = "Incident history and service updates for " + project.Name + "."
 	origin := publicOrigin(r, instance.PublicURL)
 	page.Chrome.BrandLink = navbarDestination(project, page.TZ, instance.PublicURL)
 	page.Chrome.setPublicMetadata(projectURL(origin, project, "/history", query), project.Name, project.NoIndex)

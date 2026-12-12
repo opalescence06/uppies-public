@@ -61,23 +61,23 @@ func TestTheEditorExcludesAMonitorFromOnePagesOverallStatus(t *testing.T) {
 	form := url.Values{"item": {fmt.Sprintf("m:%d", core), fmt.Sprintf("m:%d", optional)}, field: {"0", "1"}}
 	s.post(t, s.admin, save, form, nil)
 	_, page := s.get(t, s.anonymous, "/s/acme")
-	if !strings.Contains(page, "all monitors counted in the overall status are up.") || !strings.Contains(page, "optional is down") {
+	if !strings.Contains(page, "everything is up.") || !strings.Contains(page, "optional is down") {
 		t.Fatal("the component and its incident should be shown without changing the banner")
 	}
 	_, page = s.get(t, s.anonymous, "/s/full")
-	if !strings.Contains(page, "some monitors counted in the overall status are down.") {
+	if !strings.Contains(page, "some things are down.") {
 		t.Fatal("the same component should still count on the other page")
 	}
 	form.Del(field)
 	s.post(t, s.admin, save, form, nil)
 	_, page = s.get(t, s.anonymous, "/s/acme")
-	if !strings.Contains(page, "all monitors counted in the overall status are up.") {
+	if !strings.Contains(page, "everything is up.") {
 		t.Fatal("saving an older editor form discarded the exclusion")
 	}
 	form.Set(field, "0")
 	s.post(t, s.admin, save, form, nil)
 	_, page = s.get(t, s.anonymous, "/s/acme")
-	if !strings.Contains(page, "some monitors counted in the overall status are down.") {
+	if !strings.Contains(page, "some things are down.") {
 		t.Fatal("clearing the exclusion did not restore the component's contribution")
 	}
 }
