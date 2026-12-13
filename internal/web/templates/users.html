@@ -47,7 +47,7 @@
       </div>
       <div class="field">
         <label for="role-{{$u.ID}}">role</label>
-        <select id="role-{{$u.ID}}" name="role" required{{if and $edit (index $.Problems "role")}} aria-invalid="true" aria-describedby="role-problem-{{$u.ID}}"{{end}}>
+        <select id="role-{{$u.ID}}" class="user-role-select" name="role" required{{if and $edit (index $.Problems "role")}} aria-invalid="true" aria-describedby="role-problem-{{$u.ID}}"{{end}}>
           {{range $.Roles}}<option value="{{.}}"{{if and $edit (eq $.FormRole .)}} selected{{else if and (not $edit) (eq $u.Role .)}} selected{{end}}>{{.}}</option>{{end}}
         </select>
         {{if $edit}}{{with index $.Problems "role"}}<p class="problem" id="role-problem-{{$u.ID}}">{{.}}</p>{{end}}{{end}}
@@ -109,7 +109,7 @@
     </div>
     <div class="field">
       <label for="new-role">role</label>
-      <select id="new-role" name="role" required{{if and (eq .FormMode "create") (index .Problems "role")}} aria-invalid="true" aria-describedby="new-role-problem"{{end}}>
+      <select id="new-role" class="user-role-select" name="role" required{{if and (eq .FormMode "create") (index .Problems "role")}} aria-invalid="true" aria-describedby="new-role-problem"{{end}}>
         {{range .Roles}}<option value="{{.}}"{{if and (eq $.FormMode "create") (eq $.FormRole .)}} selected{{else if and (ne $.FormMode "create") (eq . "editor")}} selected{{end}}>{{.}}</option>{{end}}
       </select>
       {{if eq .FormMode "create"}}{{with index .Problems "role"}}<p class="problem" id="new-role-problem">{{.}}</p>{{end}}{{end}}
