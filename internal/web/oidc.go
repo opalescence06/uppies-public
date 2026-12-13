@@ -311,13 +311,13 @@ func (s *Server) handleOIDCUnlink(w http.ResponseWriter, r *http.Request) {
 
 func safeLocalRedirect(target string) string {
 	if target == "" || len(target) > 2048 || strings.ContainsAny(target, "\r\n\\") {
-		return "/admin"
+		return "/overview"
 	}
 	u, err := url.ParseRequestURI(target)
 	if err != nil || u.IsAbs() || u.Host != "" || u.User != nil || u.Fragment != "" ||
 		!strings.HasPrefix(u.Path, "/") || strings.HasPrefix(u.Path, "//") ||
 		strings.ContainsAny(u.Path, "\r\n\\") {
-		return "/admin"
+		return "/overview"
 	}
 	return target
 }

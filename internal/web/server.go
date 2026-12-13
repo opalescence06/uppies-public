@@ -181,6 +181,9 @@ func (s *Server) Handler() (http.Handler, error) {
 	// A push monitor's job reports in here. The token in the path is the credential.
 	mux.HandleFunc("GET /push/{token}", s.handlePush)
 	mux.HandleFunc("POST /push/{token}", s.handlePush)
+	mux.HandleFunc("GET /admin", func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, "/overview", http.StatusPermanentRedirect)
+	})
 	mux.HandleFunc("GET /admin/setup", s.handleSetupForm)
 	mux.HandleFunc("POST /admin/setup", s.handleSetup)
 	mux.HandleFunc("GET /admin/login", s.handleLoginForm)
@@ -203,7 +206,7 @@ func (s *Server) Handler() (http.Handler, error) {
 		mux.Handle(pattern, s.requireMonitorEditor(handler))
 	}
 	signedIn("POST /admin/logout", s.handleLogout)
-	signedIn("GET /admin", s.handleDashboard)
+	signedIn("GET /overview", s.handleDashboard)
 	signedIn("GET /admin/appearance", s.handleAppearance)
 	signedIn("POST /admin/appearance/preferences", s.handleSaveUserAppearance)
 	admin("POST /admin/appearance/site", s.handleSaveSiteAppearance)

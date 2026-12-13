@@ -129,13 +129,13 @@ func TestOIDCLoginUsesLinkedIdentityAndOneTimeState(t *testing.T) {
 	if err := callback.Body.Close(); err != nil {
 		t.Fatal(err)
 	}
-	if callback.StatusCode != http.StatusSeeOther || callback.Header.Get("Location") != "/admin" {
-		t.Fatalf("OIDC callback: got %d to %q, want 303 to /admin", callback.StatusCode, callback.Header.Get("Location"))
+	if callback.StatusCode != http.StatusSeeOther || callback.Header.Get("Location") != "/overview" {
+		t.Fatalf("OIDC callback: got %d to %q, want 303 to /overview", callback.StatusCode, callback.Header.Get("Location"))
 	}
 	if provider.calls != 1 {
 		t.Fatalf("provider authenticate called %d times, want 1", provider.calls)
 	}
-	if status, _ := s.get(t, browser, "/admin"); status != http.StatusOK {
+	if status, _ := s.get(t, browser, "/overview"); status != http.StatusOK {
 		t.Fatalf("OIDC session did not authorize admin route: got %d", status)
 	}
 
@@ -176,7 +176,7 @@ func TestOIDCProvisionedAccountCanSignInWithAdminSetPassword(t *testing.T) {
 	if err := callback.Body.Close(); err != nil {
 		t.Fatal(err)
 	}
-	if callback.StatusCode != http.StatusSeeOther || callback.Header.Get("Location") != "/admin" {
+	if callback.StatusCode != http.StatusSeeOther || callback.Header.Get("Location") != "/overview" {
 		t.Fatalf("new identity callback: got %d to %q", callback.StatusCode, callback.Header.Get("Location"))
 	}
 	userID, err := s.store.OIDCUser(context.Background(), provider.identity.Issuer, provider.identity.Subject)
@@ -415,7 +415,7 @@ func TestOIDCLoginRechecksTheCurrentVerifiedEmailDomain(t *testing.T) {
 	if callback.StatusCode != http.StatusSeeOther || callback.Header.Get("Location") != "/admin/login?oidc=domain" {
 		t.Fatalf("login outside current allowed domain: got %d to %q", callback.StatusCode, callback.Header.Get("Location"))
 	}
-	if status, _ := s.get(t, browser, "/admin"); status != http.StatusSeeOther {
+	if status, _ := s.get(t, browser, "/overview"); status != http.StatusSeeOther {
 		t.Fatalf("disallowed domain received an admin session: %d", status)
 	}
 }
@@ -453,7 +453,7 @@ func TestOIDCAllowedDomainsEnvironmentOverridesInstanceSetting(t *testing.T) {
 	if err := callback.Body.Close(); err != nil {
 		t.Fatal(err)
 	}
-	if callback.StatusCode != http.StatusSeeOther || callback.Header.Get("Location") != "/admin" {
+	if callback.StatusCode != http.StatusSeeOther || callback.Header.Get("Location") != "/overview" {
 		t.Fatalf("environment allowlist was not applied: got %d to %q", callback.StatusCode, callback.Header.Get("Location"))
 	}
 
@@ -481,8 +481,8 @@ func TestSafeLocalRedirectRejectsExternalAndMalformedTargets(t *testing.T) {
 		"/%2f%2fevil.example/", "/\\evil.example/", "/%5cevil.example/",
 		"/admin\r\nLocation: https://evil.example/",
 	} {
-		if got := safeLocalRedirect(target); got != "/admin" {
-			t.Errorf("safeLocalRedirect(%q) = %q, want /admin", target, got)
+		if got := safeLocalRedirect(target); got != "/overview" {
+			t.Errorf("safeLocalRedirect(%q) = %q, want /overview", target, got)
 		}
 	}
 	if got := safeLocalRedirect("/admin/monitors?state=down"); got != "/admin/monitors?state=down" {
@@ -494,7 +494,7 @@ func TestSafeLocalRedirectProperty(t *testing.T) {
 	rapid.Check(t, func(t *rapid.T) {
 		target := rapid.String().Draw(t, "target")
 		got := safeLocalRedirect(target)
-		if got == "/admin" {
+		if got == "/overview" {
 			return
 		}
 		u, err := url.ParseRequestURI(got)

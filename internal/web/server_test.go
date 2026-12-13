@@ -148,8 +148,18 @@ func TestAdminRoutesRefuseRequestsWithoutASession(t *testing.T) {
 	if resp.StatusCode != http.StatusSeeOther || resp.Header.Get("Location") != "/admin/login" {
 		t.Fatalf("anonymous post: got %d to %q, want 303 to /admin/login", resp.StatusCode, resp.Header.Get("Location"))
 	}
-	if status, _ := s.get(t, s.anonymous, "/admin"); status != http.StatusSeeOther {
-		t.Fatalf("anonymous dashboard: got %d, want 303", status)
+	if status, _ := s.get(t, s.anonymous, "/overview"); status != http.StatusSeeOther {
+		t.Fatalf("anonymous overview: got %d, want 303", status)
+	}
+	if resp, err := s.anonymous.Get(s.server.URL + "/admin"); err != nil {
+		t.Fatal(err)
+	} else {
+		if resp.StatusCode != http.StatusPermanentRedirect || resp.Header.Get("Location") != "/overview" {
+			t.Fatalf("legacy dashboard path: got %d to %q, want 308 to /overview", resp.StatusCode, resp.Header.Get("Location"))
+		}
+		if err := resp.Body.Close(); err != nil {
+			t.Fatal(err)
+		}
 	}
 	if n := s.projectCount(t); n != 0 {
 		t.Fatalf("an anonymous post created %d project(s)", n)
@@ -205,7 +215,7 @@ func TestResetPasswordGivesANewPasswordAndSignsOut(t *testing.T) {
 	if len(password) < minPasswordLen {
 		t.Fatalf("new password %q is shorter than %d characters", password, minPasswordLen)
 	}
-	if status, _ := s.get(t, s.admin, "/admin"); status != http.StatusSeeOther {
+	if status, _ := s.get(t, s.admin, "/overview"); status != http.StatusSeeOther {
 		t.Errorf("the old session: got %d, want a redirect to sign in", status)
 	}
 	old := url.Values{"username": {"may"}, "password": {"correct-horse-battery"}}
@@ -814,7 +824,7 @@ func TestTheInstallHasAFaviconOfItsOwn(t *testing.T) {
 	if status, _ := s.get(t, s.anonymous, "/favicon.ico"); status != http.StatusOK {
 		t.Errorf("favicon after the upload: got %d, want 200", status)
 	}
-	pages := map[string]*http.Client{"/admin": s.admin, "/admin/login": s.anonymous, "/": s.anonymous}
+	pages := map[string]*http.Client{"/overview": s.admin, "/admin/login": s.anonymous, "/": s.anonymous}
 	for path, client := range pages {
 		if _, page := s.get(t, client, path); !strings.Contains(page, `<link rel="icon" href="/favicon.ico?v=`) {
 			t.Errorf("%s does not link the favicon", path)
@@ -1429,7 +1439,7 @@ func TestOverviewSumsUpEveryProject(t *testing.T) {
 		}
 	}
 
-	status, page := s.get(t, s.admin, "/admin")
+	status, page := s.get(t, s.admin, "/overview")
 	if status != http.StatusOK {
 		t.Fatalf("overview: got %d, want 200", status)
 	}
@@ -1812,7 +1822,7 @@ func TestInstancePagesAndUsers(t *testing.T) {
 	if resp := s.post(t, s.admin, "/admin/profile/password", right, nil); resp.StatusCode != http.StatusSeeOther {
 		t.Fatalf("change password: got %d, want 303", resp.StatusCode)
 	}
-	if status, _ := s.get(t, s.admin, "/admin"); status != http.StatusOK {
+	if status, _ := s.get(t, s.admin, "/overview"); status != http.StatusOK {
 		t.Errorf("the session that changed the password must stay signed in: got %d", status)
 	}
 	login := url.Values{"username": {"may"}, "password": {"another-long-password"}}

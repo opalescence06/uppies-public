@@ -12,7 +12,7 @@
     <a href="/incidents"{{if eq $section "incidents"}} aria-current="page"{{end}}>incidents</a>
     {{template "nav-links" .NavLinks}}
     {{end}}
-    {{if not .Chrome.Auth}}<a href="/admin">sign in</a>{{end}}
+    {{if not .Chrome.Auth}}<a href="/overview">sign in</a>{{end}}
   </nav>
 </header>
 {{end}}

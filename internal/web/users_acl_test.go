@@ -22,7 +22,7 @@ func loginUserForTest(t *testing.T, s *site, username, password string) *http.Cl
 		"username": {username},
 		"password": {password},
 	}, nil)
-	if response.StatusCode != http.StatusSeeOther || response.Header.Get("Location") != "/admin" {
+	if response.StatusCode != http.StatusSeeOther || response.Header.Get("Location") != "/overview" {
 		t.Fatalf("sign in %q: got %d to %q", username, response.StatusCode, response.Header.Get("Location"))
 	}
 	return client
@@ -65,7 +65,7 @@ func TestRoleAuthorizationAndViewerReadOnlyUI(t *testing.T) {
 		t.Fatalf("editor accessed viewer profile path: got %d", status)
 	}
 	for _, path := range []string{
-		"/admin", "/admin/monitors", "/admin/projects", "/admin/projects/" + int64Path(projectID),
+		"/overview", "/admin/monitors", "/admin/projects", "/admin/projects/" + int64Path(projectID),
 		"/admin/projects/" + int64Path(projectID) + "/editor", "/admin/projects/" + int64Path(projectID) + "/settings",
 		"/admin/alerts", "/admin/appearance",
 	} {
@@ -121,7 +121,7 @@ func TestRoleAuthorizationAndViewerReadOnlyUI(t *testing.T) {
 	if status, _ := s.get(t, viewer, "/editor/profile"); status != http.StatusForbidden {
 		t.Fatalf("viewer accessed editor profile path: got %d", status)
 	}
-	response, err = viewer.Get(s.server.URL + "/admin")
+	response, err = viewer.Get(s.server.URL + "/overview")
 	if err != nil {
 		t.Fatal(err)
 	}

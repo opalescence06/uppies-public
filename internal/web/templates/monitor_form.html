@@ -1,5 +1,5 @@
 {{define "main"}}
-<nav class="crumbs meta" aria-label="breadcrumb"><a href="/admin">overview</a> / <a href="/admin/monitors">monitors</a> / {{if .Editing}}{{.Monitor.Name}}{{else}}new monitor{{end}}</nav>
+<nav class="crumbs meta" aria-label="breadcrumb"><a href="/overview">overview</a> / <a href="/admin/monitors">monitors</a> / {{if .Editing}}{{.Monitor.Name}}{{else}}new monitor{{end}}</nav>
 <div class="settings">
 <h1>{{if .Editing}}{{.Monitor.Name}}{{else}}new monitor{{end}}</h1>
 {{if .Editing}}

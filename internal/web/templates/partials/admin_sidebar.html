@@ -1,14 +1,14 @@
 {{define "admin-sidebar"}}
   <aside class="sidebar">
     <div class="sidebar-head">
-      <a class="wordmark" href="/admin" title="{{or .Chrome.Brand "uppies"}}"><span class="nav-label">{{or .Chrome.Brand "uppies"}}</span></a>
+      <a class="wordmark" href="/overview" title="{{or .Chrome.Brand "uppies"}}"><span class="nav-label">{{or .Chrome.Brand "uppies"}}</span></a>
       <button class="icon-button" type="button" data-toggle-sidebar aria-label="collapse or expand the sidebar">{{template "sidebar-icon" "panel-left"}}</button>
       <button class="button quiet sidebar-menu" type="button" data-toggle-mobile-nav aria-controls="sidebar-links" aria-expanded="false">menu{{template "sidebar-icon" "chevron-down"}}</button>
     </div>
     <div class="sidebar-links" id="sidebar-links">
       <nav aria-label="main">
         <ul class="nav-list">
-          <li><a class="nav-item" href="/admin" title="overview"{{if eq .Chrome.Nav.Section "overview"}} aria-current="page"{{end}}>{{template "sidebar-icon" "layout-dashboard"}}<span class="nav-label">overview</span></a></li>
+          <li><a class="nav-item" href="/overview" title="overview"{{if eq .Chrome.Nav.Section "overview"}} aria-current="page"{{end}}>{{template "sidebar-icon" "layout-dashboard"}}<span class="nav-label">overview</span></a></li>
           <li><a class="nav-item" href="/admin/monitors" title="monitors"{{if eq .Chrome.Nav.Section "monitors"}} aria-current="page"{{end}}>{{template "sidebar-icon" "activity"}}<span class="nav-label">monitors</span></a></li>
           <li><a class="nav-item" href="/admin/projects" title="status pages"{{if eq .Chrome.Nav.Section "projects"}} aria-current="page"{{end}}>{{template "sidebar-icon" "folder"}}<span class="nav-label">status pages</span></a></li>
           <li><a class="nav-item" href="/admin/alerts" title="alerts"{{if eq .Chrome.Nav.Section "alerts"}} aria-current="page"{{end}}>{{template "sidebar-icon" "bell"}}<span class="nav-label">alerts</span></a></li>
