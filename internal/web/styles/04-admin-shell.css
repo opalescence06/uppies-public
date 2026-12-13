@@ -95,7 +95,8 @@ dialog .form, dialog form.actions { margin-block-start: var(--space-4); }
   transition: background var(--motion-fast) var(--ease-out);
 }
 @media (hover: hover) { .nav-item:hover { background: var(--hover); color: var(--ink); } }
-.nav-item[aria-current] { background: var(--active); font-weight: var(--weight-semibold); }
+.nav-item[aria-current] { background: color-mix(in oklab, var(--accent) 11%, var(--surface)); color: var(--accent); font-weight: var(--weight-semibold); }
+.nav-item:not([aria-current]) > .icon { color: var(--muted); }
 .nav-name { flex: 1; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .nav-count { font-size: var(--text-xs); white-space: nowrap; }
 .nav-add, .nav-empty { color: var(--muted); }
