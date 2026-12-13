@@ -193,16 +193,16 @@ func TestOIDCProvisionedAccountCanSignInWithAdminSetPassword(t *testing.T) {
 	if status, _ := s.get(t, browser, "/admin/monitors"); status != http.StatusOK {
 		t.Fatalf("new SSO identity did not receive a session: %d", status)
 	}
-	_, profile := s.get(t, browser, "/admin/profile")
+	_, profile := s.get(t, browser, "/viewer/profile")
 	if !strings.Contains(profile, "this SSO-only account has no local password") ||
 		strings.Contains(profile, `action="/admin/profile/password"`) {
 		t.Fatalf("SSO-only account displayed local password controls: %q", profile)
 	}
-	if resp := s.post(t, browser, "/admin/auth/oidc/unlink", url.Values{
+	if resp := s.post(t, browser, "/viewer/auth/oidc/unlink", url.Values{
 		"issuer":  {provider.identity.Issuer},
 		"subject": {provider.identity.Subject},
 	}, nil); resp.StatusCode != http.StatusSeeOther ||
-		resp.Header.Get("Location") != "/admin/profile?oidc=last-login" {
+		resp.Header.Get("Location") != "/viewer/profile?oidc=last-login" {
 		t.Fatalf("SSO-only account could unlink its last login: got %d to %q", resp.StatusCode, resp.Header.Get("Location"))
 	}
 	if _, err := s.store.OIDCUser(context.Background(), provider.identity.Issuer, provider.identity.Subject); err != nil {

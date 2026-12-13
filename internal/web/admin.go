@@ -88,6 +88,8 @@ func (s *Server) adminChrome(r *http.Request, title string) chrome {
 			c.Role = user.Role
 		}
 	}
+	c.RolePrefix = profilePrefix(c.Role)
+	c.ProfilePath = c.RolePrefix + "/profile"
 	instance, err := s.store.Instance(r.Context())
 	if err != nil {
 		s.log.Error("load instance settings", "path", r.URL.Path, "error", err)

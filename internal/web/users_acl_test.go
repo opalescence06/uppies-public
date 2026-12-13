@@ -42,8 +42,27 @@ func TestRoleAuthorizationAndViewerReadOnlyUI(t *testing.T) {
 	if status, _ := s.get(t, editor, "/admin/users"); status != http.StatusForbidden {
 		t.Fatalf("editor can read users: got %d, want 403", status)
 	}
-	if status, _ := s.get(t, editor, "/admin/profile"); status != http.StatusOK {
-		t.Fatalf("editor cannot read own profile: got %d", status)
+	if response, err := editor.Get(s.server.URL + "/admin/profile"); err != nil {
+		t.Fatal(err)
+	} else {
+		if response.StatusCode != http.StatusSeeOther || response.Header.Get("Location") != "/editor/profile" {
+			t.Fatalf("editor profile alias: got %d to %q", response.StatusCode, response.Header.Get("Location"))
+		}
+		if err := response.Body.Close(); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if status, profile := s.get(t, editor, "/editor/profile"); status != http.StatusOK ||
+		!strings.Contains(profile, `href="/editor/profile"`) ||
+		!strings.Contains(profile, `action="/editor/profile/password"`) {
+		t.Fatalf("editor profile route/actions: status=%d page=%q", status, profile)
+	}
+	if response := s.post(t, editor, "/editor/profile", url.Values{"username": {"editor"}}, nil); response.StatusCode != http.StatusSeeOther ||
+		response.Header.Get("Location") != "/editor/profile?done=profile" {
+		t.Fatalf("editor profile update route: got %d to %q", response.StatusCode, response.Header.Get("Location"))
+	}
+	if status, _ := s.get(t, editor, "/viewer/profile"); status != http.StatusForbidden {
+		t.Fatalf("editor accessed viewer profile path: got %d", status)
 	}
 	for _, path := range []string{
 		"/admin", "/admin/monitors", "/admin/projects", "/admin/projects/" + int64Path(projectID),
@@ -88,6 +107,20 @@ func TestRoleAuthorizationAndViewerReadOnlyUI(t *testing.T) {
 		t.Fatal(err)
 	}
 	viewer := loginUserForTest(t, s, "viewer", "viewer-password")
+	viewerProfileStatus, profile := s.get(t, viewer, "/viewer/profile")
+	if viewerProfileStatus != http.StatusOK ||
+		!strings.Contains(profile, `href="/viewer/profile"`) ||
+		!strings.Contains(profile, `action="/viewer/profile/password"`) {
+		t.Fatalf("viewer profile route/actions: status=%d page=%q", viewerProfileStatus, profile)
+	}
+	inputAt := strings.Index(profile, `id="new"`)
+	hintAt := strings.Index(profile, `id="new-password-help"`)
+	if inputAt < 0 || hintAt < inputAt || !strings.Contains(profile, `aria-describedby="new-password-help"`) {
+		t.Fatalf("password guidance is not associated below the new-password input: %q", profile)
+	}
+	if status, _ := s.get(t, viewer, "/editor/profile"); status != http.StatusForbidden {
+		t.Fatalf("viewer accessed editor profile path: got %d", status)
+	}
 	response, err = viewer.Get(s.server.URL + "/admin")
 	if err != nil {
 		t.Fatal(err)

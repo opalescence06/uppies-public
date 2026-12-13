@@ -34,7 +34,7 @@
         </ul>
       </nav>
       <div class="sidebar-foot">
-        <a class="nav-item" href="/admin/profile" title="profile"{{if eq .Chrome.Nav.Section "profile"}} aria-current="page"{{end}}>{{template "sidebar-icon" "users"}}<span class="nav-label">profile</span></a>
+        <a class="nav-item" href="{{.Chrome.ProfilePath}}" title="profile"{{if eq .Chrome.Nav.Section "profile"}} aria-current="page"{{end}}>{{template "sidebar-icon" "users"}}<span class="nav-label">profile</span></a>
         <a class="nav-item" href="/" title="public list">{{template "sidebar-icon" "external-link"}}<span class="nav-label">public list</span></a>
         <form method="post" action="/admin/logout"><button class="nav-item" type="submit" title="sign out">{{template "sidebar-icon" "log-out"}}<span class="nav-label">sign out</span></button></form>
       </div>

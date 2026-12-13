@@ -1,6 +1,7 @@
 package web
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"strings"
@@ -9,6 +10,29 @@ import (
 	"uppies/internal/alert"
 	"uppies/internal/store"
 )
+
+func profilePrefix(role string) string {
+	switch role {
+	case store.RoleEditor:
+		return "/editor"
+	case store.RoleViewer:
+		return "/viewer"
+	default:
+		return "/admin"
+	}
+}
+
+func profilePath(role string) string {
+	return profilePrefix(role) + "/profile"
+}
+
+func (s *Server) profilePathForUserID(ctx context.Context, userID int64) (string, error) {
+	user, err := s.store.UserByID(ctx, userID)
+	if err != nil {
+		return "", err
+	}
+	return profilePath(user.Role), nil
+}
 
 type usersPage struct {
 	Chrome        chrome
@@ -173,7 +197,7 @@ func (s *Server) handleUpdateUser(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if id == me && role != store.RoleAdmin {
-		http.Redirect(w, r, "/admin/profile?done=profile", http.StatusSeeOther)
+		http.Redirect(w, r, profilePath(role)+"?done=profile", http.StatusSeeOther)
 		return
 	}
 	http.Redirect(w, r, "/admin/users?done=updated", http.StatusSeeOther)
@@ -319,6 +343,14 @@ func (s *Server) handleProfile(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
+	if r.URL.Path == "/admin/profile" && page.User.Role != store.RoleAdmin {
+		location := page.Chrome.ProfilePath
+		if r.URL.RawQuery != "" {
+			location += "?" + r.URL.RawQuery
+		}
+		http.Redirect(w, r, location, http.StatusSeeOther)
+		return
+	}
 	s.render(w, r, http.StatusOK, "profile.html", page)
 }
 
@@ -359,7 +391,12 @@ func (s *Server) handleUpdateProfile(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
-	http.Redirect(w, r, "/admin/profile?done=profile", http.StatusSeeOther)
+	profile, err := s.profilePathForUserID(r.Context(), userID)
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	http.Redirect(w, r, profile+"?done=profile", http.StatusSeeOther)
 }
 
 func (s *Server) handleChangePassword(w http.ResponseWriter, r *http.Request) {
@@ -410,7 +447,12 @@ func (s *Server) handleChangePassword(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
-	http.Redirect(w, r, "/admin/profile?done=password", http.StatusSeeOther)
+	profile, err := s.profilePathForUserID(r.Context(), userID)
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	http.Redirect(w, r, profile+"?done=password", http.StatusSeeOther)
 }
 
 func (s *Server) handleDeleteOwnUser(w http.ResponseWriter, r *http.Request) {

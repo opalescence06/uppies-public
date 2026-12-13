@@ -224,6 +224,24 @@ func (s *Server) Handler() (http.Handler, error) {
 	signedIn("POST /admin/profile/delete", s.handleDeleteOwnUser)
 	signedIn("POST /admin/auth/oidc/link", s.handleOIDCLinkStart)
 	signedIn("POST /admin/auth/oidc/unlink", s.handleOIDCUnlink)
+	for _, profileRoute := range []struct {
+		prefix string
+		role   string
+	}{
+		{prefix: "/editor", role: store.RoleEditor},
+		{prefix: "/viewer", role: store.RoleViewer},
+	} {
+		registerProfile := func(pattern string, handler http.HandlerFunc) {
+			mux.Handle(pattern, s.requireRoles(handler, profileRoute.role))
+		}
+		profile := profileRoute.prefix + "/profile"
+		registerProfile("GET "+profile, s.handleProfile)
+		registerProfile("POST "+profile, s.handleUpdateProfile)
+		registerProfile("POST "+profile+"/password", s.handleChangePassword)
+		registerProfile("POST "+profile+"/delete", s.handleDeleteOwnUser)
+		registerProfile("POST "+profileRoute.prefix+"/auth/oidc/link", s.handleOIDCLinkStart)
+		registerProfile("POST "+profileRoute.prefix+"/auth/oidc/unlink", s.handleOIDCUnlink)
+	}
 	admin("GET /admin/api-tokens", s.handleAPITokens)
 	admin("POST /admin/api-tokens", s.handleCreateAPIToken)
 	admin("GET /admin/api-tokens/{id}", s.handleAPIToken)
@@ -289,7 +307,8 @@ func securityHeaders(next http.Handler) http.Handler {
 		h.Set("Content-Security-Policy", "default-src 'self'; frame-ancestors 'self'; base-uri 'none'; form-action 'self'")
 		h.Set("X-Content-Type-Options", "nosniff")
 		h.Set("Referrer-Policy", "same-origin")
-		if r.URL.Path == "/admin" || strings.HasPrefix(r.URL.Path, "/admin/") {
+		if r.URL.Path == "/admin" || r.URL.Path == "/overview" || strings.HasPrefix(r.URL.Path, "/admin/") ||
+			strings.HasPrefix(r.URL.Path, "/editor/") || strings.HasPrefix(r.URL.Path, "/viewer/") {
 			h.Set("X-Robots-Tag", "noindex")
 		}
 		next.ServeHTTP(w, r)
@@ -368,6 +387,9 @@ type chrome struct {
 	Title string
 	Admin bool // show the admin navigation
 	Role  string
+	// RolePrefix and ProfilePath keep profile URLs in the signed-in user's namespace.
+	RolePrefix  string
+	ProfilePath string
 	// Auth marks the pages that centre one card on the screen: sign-in, setup,
 	// the public list and errors.
 	Auth bool

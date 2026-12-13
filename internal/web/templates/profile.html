@@ -7,7 +7,7 @@
   {{with index .Problems "delete"}}{{template "error" .}}{{end}}
 
   <h2 class="group-title" id="account-details-heading">account details</h2>
-  <form method="post" action="/admin/profile" aria-labelledby="account-details-heading">
+  <form method="post" action="{{.Chrome.ProfilePath}}" aria-labelledby="account-details-heading">
     <div class="group">
       <div class="srow">
         <label class="srow-copy" for="username"><span>username</span><small>used to sign in to Uppies.</small></label>
@@ -28,7 +28,7 @@
   <p class="muted">this SSO-only account has no local password.</p>
   {{else}}
   <h2 class="group-title" id="change-password-heading">change password</h2>
-  <form method="post" action="/admin/profile/password" aria-labelledby="change-password-heading">
+  <form method="post" action="{{.Chrome.ProfilePath}}/password" aria-labelledby="change-password-heading">
     <div class="group">
       <div class="srow">
         <label class="srow-copy" for="current"><span>current password</span><small>to confirm it is you.</small></label>
@@ -37,8 +37,10 @@
       </div>
       <div class="srow">
         <label class="srow-copy" for="new"><span>new password</span></label>
-        <div class="srow-control"><input id="new" name="new" type="password" autocomplete="new-password" required minlength="10" aria-describedby="new-password-help{{if index .Problems "new"}} new-problem{{end}}"{{if index .Problems "new"}} aria-invalid="true"{{end}}></div>
-        <p class="hint" id="new-password-help">at least 10 characters; other devices will be signed out.</p>
+        <div class="srow-control password-control">
+          <input id="new" name="new" type="password" autocomplete="new-password" required minlength="10" aria-describedby="new-password-help{{if index .Problems "new"}} new-problem{{end}}"{{if index .Problems "new"}} aria-invalid="true"{{end}}>
+          <p class="hint" id="new-password-help">at least 10 characters; other devices will be signed out.</p>
+        </div>
         {{with index .Problems "new"}}<p class="problem srow-problem" id="new-problem">{{.}}</p>{{end}}
       </div>
       <div class="srow">
@@ -63,7 +65,7 @@
           {{if $.PasswordDisabled}}
           <small>keep this identity linked to retain access.</small>
           {{else}}
-          <form method="post" action="/admin/auth/oidc/unlink" aria-labelledby="oidc-identity-{{$index}}">
+          <form method="post" action="{{$.Chrome.ProfilePrefix}}/auth/oidc/unlink" aria-labelledby="oidc-identity-{{$index}}">
             <input type="hidden" name="issuer" value="{{$identity.Issuer}}">
             <input type="hidden" name="subject" value="{{$identity.Subject}}">
             <button class="button quiet" type="submit">unlink</button>
@@ -78,7 +80,7 @@
     {{if .PasswordDisabled}}
     <div class="srow"><span class="srow-copy"><span>link an identity</span><small>add a local password first.</small></span></div>
     {{else}}
-    <form class="srow" method="post" action="/admin/auth/oidc/link" aria-labelledby="sso-heading">
+    <form class="srow" method="post" action="{{.Chrome.ProfilePrefix}}/auth/oidc/link" aria-labelledby="sso-heading">
       <label class="srow-copy" for="link-current"><span>confirm password to link</span></label>
       <div class="srow-control"><input id="link-current" name="current" type="password" autocomplete="current-password" required aria-describedby="link-current-hint"></div>
       <p class="hint" id="link-current-hint">you will also sign in again at the identity provider.</p>
@@ -94,7 +96,7 @@
   <dialog id="delete-own-account" aria-labelledby="delete-own-heading"{{if index .Problems "delete"}} data-open-on-load{{end}}>
     <h1 class="dialog-title" id="delete-own-heading">delete your account?</h1>
     <p class="muted">type your exact username to confirm.</p>
-    <form class="form" method="post" action="/admin/profile/delete" aria-labelledby="delete-own-heading">
+    <form class="form" method="post" action="{{.Chrome.ProfilePath}}/delete" aria-labelledby="delete-own-heading">
       <div class="field">
         <label for="delete-own-confirmation">username</label>
         <input id="delete-own-confirmation" name="confirmation" autocomplete="off" required{{if index .Problems "delete"}} aria-invalid="true" aria-describedby="delete-own-problem"{{end}}>

@@ -52,11 +52,16 @@ func (s *Server) handleOIDCLinkStart(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
+	profile, err := s.profilePathForUserID(r.Context(), userID)
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
 	client := clientAddress(r)
 	now := s.now()
 	if s.loginAttempts.blocked(client, now) {
 		w.Header().Set("Retry-After", "300")
-		http.Redirect(w, r, "/admin/profile?oidc=limited", http.StatusSeeOther)
+		http.Redirect(w, r, profile+"?oidc=limited", http.StatusSeeOther)
 		return
 	}
 	passwordHash, err := s.store.PasswordHashByID(r.Context(), userID)
@@ -65,7 +70,7 @@ func (s *Server) handleOIDCLinkStart(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if passwordHash == store.OIDCPasswordDisabledHash {
-		http.Redirect(w, r, "/admin/profile?oidc=password", http.StatusSeeOther)
+		http.Redirect(w, r, profile+"?oidc=password", http.StatusSeeOther)
 		return
 	}
 	matches, err := verifyPassword(passwordHash, r.PostForm.Get("current"))
@@ -75,10 +80,10 @@ func (s *Server) handleOIDCLinkStart(w http.ResponseWriter, r *http.Request) {
 	}
 	if !matches {
 		s.loginAttempts.recordAttempt(client, now)
-		http.Redirect(w, r, "/admin/profile?oidc=password", http.StatusSeeOther)
+		http.Redirect(w, r, profile+"?oidc=password", http.StatusSeeOther)
 		return
 	}
-	s.startOIDCFlow(w, r, userID, "/admin/profile")
+	s.startOIDCFlow(w, r, userID, profile)
 }
 
 func (s *Server) startOIDCFlow(w http.ResponseWriter, r *http.Request, userID int64, returnTo string) {
@@ -158,13 +163,13 @@ func (s *Server) handleOIDCCallback(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if r.URL.Query().Get("error") != "" || r.URL.Query().Get("code") == "" {
-		s.redirectOIDCFailure(w, r, transaction.UserID)
+		s.redirectOIDCFailure(w, r, transaction)
 		return
 	}
 	principal, err := s.oidc.Authenticate(r.Context(), r.URL.Query().Get("code"), transaction.Verifier,
 		transaction.Nonce, transaction.UserID != 0)
 	if err != nil || principal.Issuer != s.oidc.Issuer() || principal.Subject == "" || len(principal.Subject) > 255 {
-		s.redirectOIDCFailure(w, r, transaction.UserID)
+		s.redirectOIDCFailure(w, r, transaction)
 		return
 	}
 	allowed, err := s.oidcEmailAllowed(r.Context(), principal.Email, principal.EmailVerified)
@@ -173,7 +178,7 @@ func (s *Server) handleOIDCCallback(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !allowed {
-		s.redirectOIDCDomainFailure(w, r, transaction.UserID)
+		s.redirectOIDCDomainFailure(w, r, transaction)
 		return
 	}
 	email := ""
@@ -184,10 +189,10 @@ func (s *Server) handleOIDCCallback(w http.ResponseWriter, r *http.Request) {
 		err := s.store.LinkOIDCIdentity(r.Context(), transaction.UserID,
 			principal.Issuer, principal.Subject, email, s.now().UnixMilli())
 		if err != nil {
-			s.redirectOIDCFailure(w, r, transaction.UserID)
+			s.redirectOIDCFailure(w, r, transaction)
 			return
 		}
-		http.Redirect(w, r, "/admin/profile?done=oidc", http.StatusSeeOther)
+		http.Redirect(w, r, profileLocation(transaction.ReturnTo, "done", "oidc"), http.StatusSeeOther)
 		return
 	}
 	userID, err := s.store.OIDCUser(r.Context(), principal.Issuer, principal.Subject)
@@ -210,20 +215,35 @@ func (s *Server) handleOIDCCallback(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, safeLocalRedirect(transaction.ReturnTo), http.StatusSeeOther)
 }
 
-func (s *Server) redirectOIDCDomainFailure(w http.ResponseWriter, r *http.Request, userID int64) {
-	if userID != 0 {
-		http.Redirect(w, r, "/admin/profile?oidc=domain", http.StatusSeeOther)
+func (s *Server) redirectOIDCDomainFailure(w http.ResponseWriter, r *http.Request, transaction store.OIDCTransaction) {
+	if transaction.UserID != 0 {
+		http.Redirect(w, r, profileLocation(transaction.ReturnTo, "oidc", "domain"), http.StatusSeeOther)
 		return
 	}
 	http.Redirect(w, r, "/admin/login?oidc=domain", http.StatusSeeOther)
 }
 
-func (s *Server) redirectOIDCFailure(w http.ResponseWriter, r *http.Request, userID int64) {
-	if userID != 0 {
-		http.Redirect(w, r, "/admin/profile?oidc=failed", http.StatusSeeOther)
+func (s *Server) redirectOIDCFailure(w http.ResponseWriter, r *http.Request, transaction store.OIDCTransaction) {
+	if transaction.UserID != 0 {
+		http.Redirect(w, r, profileLocation(transaction.ReturnTo, "oidc", "failed"), http.StatusSeeOther)
 		return
 	}
 	http.Redirect(w, r, "/admin/login?oidc=failed", http.StatusSeeOther)
+}
+
+func profileLocation(returnTo, key, value string) string {
+	target := safeLocalRedirect(returnTo)
+	if target == "/admin" || target == "/overview" {
+		target = "/admin/profile"
+	}
+	u, err := url.Parse(target)
+	if err != nil {
+		return "/admin/profile?" + url.Values{key: {value}}.Encode()
+	}
+	query := u.Query()
+	query.Set(key, value)
+	u.RawQuery = query.Encode()
+	return u.String()
 }
 
 func clearOIDCStateCookie(w http.ResponseWriter, r *http.Request) {
@@ -257,6 +277,11 @@ func (s *Server) handleOIDCUnlink(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/admin/login", http.StatusSeeOther)
 		return
 	}
+	profile, err := s.profilePathForUserID(r.Context(), userID)
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
 	passwordHash, err := s.store.PasswordHashByID(r.Context(), userID)
 	if err != nil {
 		s.fail(w, r, err)
@@ -269,19 +294,19 @@ func (s *Server) handleOIDCUnlink(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if len(identities) <= 1 {
-			http.Redirect(w, r, "/admin/profile?oidc=last-login", http.StatusSeeOther)
+			http.Redirect(w, r, profile+"?oidc=last-login", http.StatusSeeOther)
 			return
 		}
 	}
 	issuer, subject := r.PostForm.Get("issuer"), r.PostForm.Get("subject")
 	if err := s.store.UnlinkOIDCIdentity(r.Context(), userID, issuer, subject); errors.Is(err, store.ErrNotFound) {
-		http.Redirect(w, r, "/admin/profile", http.StatusSeeOther)
+		http.Redirect(w, r, profile, http.StatusSeeOther)
 		return
 	} else if err != nil {
 		s.fail(w, r, err)
 		return
 	}
-	http.Redirect(w, r, "/admin/profile?done=deleted", http.StatusSeeOther)
+	http.Redirect(w, r, profile+"?done=deleted", http.StatusSeeOther)
 }
 
 func safeLocalRedirect(target string) string {
