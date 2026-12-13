@@ -20,7 +20,7 @@
 | Considering | Domain expiry | Registration reminders where registry data is available |
 | Considering | Tailscale | Ping devices on a tailnet |
 | Considering | [Monitor testing](https://github.com/schmayterling/uppies/issues/33) | Run a check before saving |
+| In scope | Site audits | Browser checks, page speed scores and broken-link crawling |
+| In scope | Host metrics | CPU, memory and disk usage |
 | Out of scope | On-call management | SMS, phone calls, rotations and escalations |
-| Out of scope | Site audits | Browser checks, page speed and broken links |
-| Out of scope | Host metrics | CPU, memory and disk usage |
 | Out of scope | Page scripts | Custom JavaScript and tracking codes |
