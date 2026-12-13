@@ -13,9 +13,20 @@
   {{- $label := .First.Target -}}
   {{- if eq .First.Kind "push" -}}
     {{- $label = "waits for the job to report in" -}}
+  {{- else if eq .First.Kind "group" -}}
+    {{- $label = "combines its members" -}}
   {{- end -}}
   {{- with .Second -}}
     {{- $label = printf "%s · %s" . $label -}}
   {{- end -}}
   <span class="meta cell-note target" title="{{$label}}">{{$label}}</span>
 {{- end}}
+
+{{define "table-uptime"}}
+  <td class="history"><div class="strip mini" role="img" aria-label="uptime {{.Uptime}}">{{range .Days}}<span class="day day-{{.State}}" data-tip="{{.Label}}"></span>{{end}}</div></td>
+  <td class="number uptime">{{.Uptime}}</td>
+{{end}}
+
+{{define "table-latency"}}
+  <td class="number latency">{{if and .LastCheckAtMs (eq .State "ok") (ne .Kind "push")}}{{.LastLatencyMs}} ms{{end}}</td>
+{{end}}
