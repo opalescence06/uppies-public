@@ -146,6 +146,7 @@ function openSelect(box) {
   }
   const button = box.querySelector(".select-button");
   const list = box.querySelector(".select-list");
+  button.focus({ preventScroll: true });
   list.style.minInlineSize = button.getBoundingClientRect().width + "px";
   showUnder(button, list);
   button.setAttribute("aria-expanded", "true");

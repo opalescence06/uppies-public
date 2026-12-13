@@ -24,6 +24,13 @@ label.srow { cursor: pointer; }
 .srow-control { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-2); flex: 0 1 auto; min-inline-size: 0; margin-inline-start: auto; }
 .srow-control > input:not([type="checkbox"], [type="file"], [type="radio"]), .srow-control > select { inline-size: 240px; max-inline-size: 100%; }
 .srow-control > .number-field { font-variant-numeric: tabular-nums; }
+.srow:has(> .srow-control > .switch) > .srow-copy { flex-basis: 0; }
+@media (max-width: 600px) {
+  .srow-control:has(> :is(input:not([type="checkbox"], [type="file"], [type="radio"], [type="hidden"]), select, .select):only-child) {
+    flex-basis: 100%;
+  }
+  .srow-control > :is(input:not([type="checkbox"]), select, .select):only-child { flex-grow: 1; }
+}
 .srow-control form { margin: 0; }
 .srow-problem { flex-basis: 100%; }
 .srow[data-stack] { align-items: stretch; flex-direction: column; }
@@ -87,16 +94,10 @@ tbody:has(> [data-drag]) > .empty-row { display: none; }
 .toast-failed { border-color: var(--status-danger); color: var(--status-danger); }
 .checks { display: grid; gap: var(--space-1); }
 
-/* a checkbox drawn as a switch */
-input[type="checkbox"].switch { appearance: none; position: relative; flex: none; inline-size: var(--switch-width); block-size: var(--switch-height); margin: 0; border-radius: var(--radius-round); background: var(--border-control); cursor: pointer; transition: background var(--motion-fast) var(--ease-out); translate: none; }
-input[type="checkbox"].switch::before { content: ""; position: absolute; inset: var(--space-0-5); inline-size: calc(var(--switch-height) - var(--space-1)); border-radius: var(--radius-round); background: var(--background); transition: translate var(--motion-fast) var(--ease-out); }
-input[type="checkbox"].switch:checked { background: var(--accent); }
-input[type="checkbox"].switch:checked::before { translate: calc(var(--switch-width) - var(--switch-height)) 0; }
-
 /* radio buttons drawn as one segmented control */
 .segmented { display: inline-flex; padding: var(--space-0-5); border: 1px solid var(--border-control); border-radius: var(--radius-control); background: var(--surface); }
 .segmented label { position: relative; font-weight: var(--weight-regular); cursor: pointer; }
-.segmented input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.segmented input { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; opacity: 0; margin: 0; cursor: pointer; }
 .segmented span { display: inline-flex; align-items: center; min-block-size: var(--control-height-sm); padding-inline: var(--space-2); border-radius: var(--radius-inner); }
 .segmented input:checked + span { background: var(--background); box-shadow: 0 0 0 1px var(--border-strong); font-weight: var(--weight-semibold); }
 .segmented input:focus-visible + span { outline: var(--focus-width) solid var(--focus-color); outline-offset: var(--focus-offset); }
@@ -104,7 +105,7 @@ input[type="checkbox"].switch:checked::before { translate: calc(var(--switch-wid
 /* radio buttons drawn as colour swatches. the colours match what the status page will use. */
 .swatches { display: flex; flex-wrap: wrap; gap: var(--space-1-5); }
 .swatch { position: relative; display: inline-flex; align-items: center; justify-content: center; inline-size: var(--control-height-sm); block-size: var(--control-height-sm); border-radius: var(--radius-round); background: light-dark(oklch(0.45 0.075 var(--hue)), oklch(0.8 0.075 var(--hue))); cursor: pointer; }
-.swatch input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.swatch input { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; opacity: 0; margin: 0; cursor: pointer; }
 .swatch:has(input:checked) { outline: var(--focus-width) solid var(--ink); outline-offset: var(--focus-offset); }
 .swatch:has(input:focus-visible) { outline-color: var(--focus-color); }
 /* a custom hue has no class of its own, so its colour is drawn by an svg circle */
@@ -128,8 +129,6 @@ input[type="checkbox"].switch:checked::before { translate: calc(var(--switch-wid
 .table-search .hint:empty { display: none; }
 .table-filters { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); max-inline-size: 100%; }
 .table-filters .field { grid-template-columns: minmax(0, 1fr); inline-size: calc(var(--space-8) * 2 + var(--space-4)); min-inline-size: 0; max-inline-size: 100%; }
-.table-filters .select-button { background: var(--surface); }
-.table-filters .select-list { max-inline-size: calc(100vw - var(--space-4)); }
 .table-filters .select-list [role="option"] { display: block; align-content: center; overflow: hidden; text-overflow: ellipsis; }
 .table-filters .button[hidden] { display: none; }
 @media (max-width: 520px) {
