@@ -86,7 +86,7 @@ input[type="file"].file-native { position: absolute; inline-size: 1px; min-block
 .datetime { position: relative; display: grid; }
 .datetime-button[aria-expanded="true"] .icon { rotate: none; }
 .select-value.placeholder { color: var(--muted); }
-.datetime-panel { position: fixed; inset: auto; margin: 0; padding: var(--space-3); border: 1px solid var(--border-strong); border-radius: var(--radius-card); background: var(--elevated); box-shadow: var(--shadow-popover); color: var(--ink); font-size: var(--text-ui); }
+.datetime-panel { position: fixed; max-block-size: calc(100dvh - var(--space-2)); overflow-y: auto; overscroll-behavior: contain; inset: auto; margin: 0; padding: var(--space-3); border: 1px solid var(--border-strong); border-radius: var(--radius-card); background: var(--elevated); box-shadow: var(--shadow-popover); color: var(--ink); font-size: var(--text-ui); }
 .datetime-panel:popover-open { display: grid; gap: var(--space-2); animation: tip var(--motion-fast) var(--ease-out); }
 .datetime-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
 .datetime-month { font-weight: var(--weight-semibold); }

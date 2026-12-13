@@ -117,7 +117,7 @@ function showUnder(button, panel) {
   const below = window.innerHeight - at.bottom;
   const top = below < size.height + gap && at.top > below ? at.top - size.height - gap : at.bottom + gap;
   const left = Math.max(gap, Math.min(at.left, window.innerWidth - size.width - gap));
-  panel.style.insetBlockStart = Math.max(gap, top) + "px";
+  panel.style.insetBlockStart = Math.max(gap, Math.min(top, window.innerHeight - size.height - gap)) + "px";
   panel.style.insetInlineStart = left + "px";
 }
 

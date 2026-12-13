@@ -59,12 +59,12 @@ tbody:has(> [data-drag]) > .empty-row { display: none; }
    from the top of the window to the bottom */
 .content:has(.editor) { max-inline-size: none; padding: 0; }
 .editor { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); align-items: start; }
-.editor-controls { padding: var(--space-5) var(--space-5) var(--space-8) var(--space-6); }
+.editor-controls { container-type: inline-size; padding: var(--space-5) var(--space-5) var(--space-8) var(--space-6); }
 .editor-preview { position: sticky; inset-block-start: 0; block-size: 100vh; padding: var(--space-3) var(--space-3) var(--space-3) 0; }
 .preview { display: block; inline-size: 100%; block-size: 100%; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--background); }
 .editor-group { margin-block-start: var(--space-4); }
-.editor-group-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
-.editor-group-head h3 { margin: 0; color: var(--muted); font-size: var(--text-sm); font-weight: var(--weight-regular); }
+.editor-group-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.editor-group-head h3 { overflow-wrap: anywhere; margin: 0; color: var(--muted); font-size: var(--text-sm); font-weight: var(--weight-regular); }
 .editor-list { list-style: none; margin: var(--space-2) 0 0; padding: 0; border: 1px solid var(--border); border-radius: var(--radius-card); overflow: hidden; }
 .editor-list > .empty-row { padding: var(--space-2) var(--space-3); font-size: var(--text-sm); }
 .editor-list:has(> [data-drag]) > .empty-row { display: none; }
@@ -72,8 +72,8 @@ tbody:has(> [data-drag]) > .empty-row { display: none; }
 .editor-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-2) var(--space-3); padding: var(--space-2) var(--space-3); background: var(--background); }
 .editor-row + .editor-row { border-block-start: 1px solid var(--border); }
 .editor-grip { display: grid; place-items: center; color: var(--muted); cursor: grab; }
-.editor-name { display: grid; gap: var(--space-0-5); min-inline-size: 0; }
-.editor-name > a { color: var(--ink); font-weight: var(--weight-semibold); text-decoration: none; overflow-wrap: anywhere; }
+.editor-name { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-0-5); min-inline-size: 0; }
+.editor-name > a { display: grid; grid-template-columns: auto minmax(0, 1fr); color: var(--ink); font-weight: var(--weight-semibold); text-decoration: none; overflow-wrap: anywhere; }
 .editor-moves { display: flex; gap: var(--space-0-5); }
 .editor-look { grid-column: 2 / -1; display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .editor-look > .select, .editor-look > select { flex: 1 1 0; inline-size: auto; min-inline-size: 0; }
@@ -83,8 +83,17 @@ tbody:has(> [data-drag]) > .empty-row { display: none; }
 .editor-controls > section { margin-block-start: var(--space-6); }
 .editor-add { display: flex; gap: var(--space-2); margin-block-start: var(--space-3); }
 .editor-add > .select, .editor-add > select { flex: 1; min-inline-size: 0; }
+@container (width < 23em) {
+  .editor-row { grid-template-columns: auto minmax(0, 1fr); }
+  .editor-moves { grid-column: 2; }
+  .editor-look { grid-column: 1 / -1; }
+  .editor-look > :is(.select, select) { flex-basis: 9em; }
+  .editor-add { flex-wrap: wrap; }
+  .editor-add > :is(input, select, .select) { flex-basis: 10em; }
+}
 @media (max-width: 1100px) {
   .editor { grid-template-columns: minmax(0, 1fr); }
+  .editor-controls { padding-inline: var(--space-4); }
   .editor-preview { position: static; block-size: 80vh; padding: var(--space-3); }
 }
 /* with script a form marked data-autosave saves itself, so its save button goes */
@@ -95,7 +104,7 @@ tbody:has(> [data-drag]) > .empty-row { display: none; }
 .checks { display: grid; gap: var(--space-1); }
 
 /* radio buttons drawn as one segmented control */
-.segmented { display: inline-flex; padding: var(--space-0-5); border: 1px solid var(--border-control); border-radius: var(--radius-control); background: var(--surface); }
+.segmented { display: inline-flex; flex-wrap: wrap; padding: var(--space-0-5); border: 1px solid var(--border-control); border-radius: var(--radius-control); background: var(--surface); }
 .segmented label { position: relative; font-weight: var(--weight-regular); cursor: pointer; }
 .segmented input { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; opacity: 0; margin: 0; cursor: pointer; }
 .segmented span { display: inline-flex; align-items: center; min-block-size: var(--control-height-sm); padding-inline: var(--space-2); border-radius: var(--radius-inner); }
