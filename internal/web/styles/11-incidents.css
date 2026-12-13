@@ -3,7 +3,7 @@
 .incident-open { border-color: var(--status-warning); }
 .timeline { list-style: none; margin: var(--space-3) 0 0; padding: 0; display: grid; gap: var(--space-3); }
 .timeline li { display: grid; gap: var(--space-0-5); }
-.update-body { white-space: pre-line; overflow-wrap: anywhere; }
+.update-body { overflow-wrap: anywhere; }
 /* the timeline: the day on the left, what happened on the right. each
    incident's updates run down a rail that reads line, space, dot, space, line:
    a dot per update in the colour of its status, and a line that stops short
@@ -13,16 +13,16 @@
 .tl-day { display: grid; grid-template-columns: calc(var(--space-8) * 2 + var(--space-6)) minmax(0, 1fr); gap: var(--space-2) var(--space-5); padding-block-end: var(--space-6); }
 .tl-day:last-child { padding-block-end: 0; }
 .tl-when { display: grid; justify-items: start; align-content: start; gap: var(--space-2); margin: 0; }
-.tl-date { margin: 0; font-size: var(--text-heading); font-weight: var(--weight-semibold); }
 .tl-what { display: grid; gap: var(--space-5); min-inline-size: 0; }
 .tl-incident { overflow-wrap: anywhere; }
-.tl-incident h4, .incident-open h2 { margin: 0; font-size: var(--text-heading); font-weight: var(--weight-semibold); }
+.tl-date, .tl-incident h4, .incident-open h2 { margin: 0; font-size: var(--text-heading); font-weight: var(--weight-semibold); }
 .tl-calm { padding-block-end: var(--space-4); color: var(--muted); font-size: var(--text-sm); }
 .tl-calm .tl-date { font-size: inherit; font-weight: var(--weight-regular); text-wrap: balance; }
 .tl-quiet { margin: 0; }
 .chips { display: flex; flex-wrap: wrap; gap: var(--space-1-5); margin: var(--space-2) 0 0; }
 .chip-plain { border-radius: var(--radius-control); background: var(--surface); color: var(--muted); font-weight: var(--weight-regular); }
 .incident-open .chip-plain { background: var(--hover); }
+.maintenance-time { display: inline-block; }
 .updates { list-style: none; margin: var(--space-3) 0 0; padding: 0; }
 .updates > li { position: relative; padding-inline-start: var(--space-5); padding-block-end: var(--space-4); }
 .updates > li:last-child { padding-block-end: 0; }
@@ -31,7 +31,7 @@
   position: absolute;
   box-sizing: border-box;
   inset-inline-start: var(--space-0-5);
-  inset-block-start: var(--space-1-5);
+  inset-block-start: calc(0.5lh - var(--space-1));
   inline-size: var(--space-2);
   block-size: var(--space-2);
   border-radius: var(--radius-round);
@@ -41,7 +41,7 @@
   content: "";
   position: absolute;
   inset-inline-start: calc(var(--space-1) + 1px);
-  inset-block: calc(var(--space-4) + var(--space-0-5)) calc(-1 * var(--space-0-5));
+  inset-block: calc(0.5lh + var(--space-2)) calc(var(--space-2) - 0.5lh);
   inline-size: 2px;
   border-radius: var(--radius-round);
   background: var(--border);
@@ -60,6 +60,27 @@
   overflow-wrap: anywhere;
 }
 .updates .update-body { margin: var(--space-1) 0 0; }
+/* a long update shows its first six lines and fades out until its read more
+   toggle opens. markdown.go decides which updates are long. */
+.update-long:has(> .update-more:not([open])) > .update-body {
+  max-block-size: 6lh;
+  overflow: hidden;
+  mask-image: linear-gradient(to bottom, black calc(100% - 2lh), transparent);
+}
+.update-more > summary {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--target-min);
+  color: var(--muted);
+  font-size: var(--text-sm);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+  list-style: none;
+}
+.update-more > summary::-webkit-details-marker { display: none; }
+@media (hover: hover) { .update-more > summary:hover { color: var(--accent); } }
+.update-more[open] .update-more-closed, .update-more:not([open]) .update-more-open { display: none; }
 @media (max-width: 520px) {
   .tl-day { grid-template-columns: minmax(0, 1fr); }
   .tl-when { display: flex; flex-wrap: wrap; align-items: center; padding-block-end: var(--space-2); border-block-end: 1px solid var(--border); }
@@ -73,7 +94,7 @@
 .heat-blank { background: none; }
 /* a day that has not happened yet: an empty outline that holds its place */
 .heat-future { background: none; outline: 1px dashed var(--border-strong); outline-offset: -1px; }
-.heat-frame { display: grid; grid-template-columns: auto minmax(560px, 1fr); column-gap: var(--space-2); }
+.heat-frame { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: var(--space-2); }
 .heat-days { display: grid; grid-template-rows: repeat(7, 1fr); gap: var(--space-0-5); color: var(--muted); font-size: var(--text-xs); line-height: 1; }
 .heat-days span { display: flex; align-items: center; }
 .pager { justify-content: center; margin-block-start: var(--space-4); }
@@ -101,6 +122,11 @@
 .heat-cell:nth-last-child(-n+70):hover::after { inset-inline-start: auto; inset-inline-end: 0; translate: 0 0; }
 .heat-months { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(var(--space-2), 1fr); gap: var(--space-0-5); margin-block-end: var(--space-1); color: var(--muted); font-size: var(--text-xs); }
 .heat-months span { white-space: nowrap; overflow: visible; }
+@media (max-width: 640px) {
+  .heat, .heat-months { grid-auto-columns: minmax(0, 1fr); column-gap: 1px; }
+  .heat .heat-cell { aspect-ratio: auto; min-block-size: var(--space-2); border-radius: 1px; }
+  .heat-months span:nth-child(even of :not(:empty)) { visibility: hidden; }
+}
 .heat-legend { display: flex; align-items: center; gap: var(--space-1-5); margin-block-start: var(--space-2); }
 .heat-legend .heat-cell { inline-size: var(--space-3); margin-inline-start: var(--space-2); }
 
