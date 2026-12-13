@@ -58,7 +58,7 @@
 }
 @media (hover: hover) { .icon-button:hover { background: var(--hover); color: var(--ink); } }
 .with-icon, table.dense tbody th a.with-icon { display: inline-flex; align-items: flex-start; gap: var(--space-2); }
-.with-icon .icon { margin-block-start: var(--space-0-5); }
+.with-icon .icon { margin-block-start: calc((1lh - var(--icon-size)) / 2); }
 .with-icon .icon, .nav-item .icon, .channel .icon { color: var(--muted); }
 
 /* dialogs: one raised surface over a dimmed page */

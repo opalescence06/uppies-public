@@ -1,6 +1,7 @@
 
 /* settings: one narrow column of bordered groups. each row has its label and
    help on the left and its control on the right, after the settings of mux. */
+body.admin { --row-padding: var(--space-3) var(--space-4); }
 .settings { inline-size: 100%; }
 /* tabs: one rule under the bar, and the open tab carries it in ink */
 .tabs { display: flex; flex-wrap: wrap; gap: var(--space-4); margin-block: var(--space-4) var(--space-2); border-block-end: 1px solid var(--border); }
@@ -16,7 +17,7 @@
 .group { border: 1px solid var(--border); border-radius: var(--radius-card); }
 .group > * + * { border-block-start: 1px solid var(--border); }
 .group .empty { padding: var(--space-4); }
-.srow { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); min-block-size: var(--control-height-touch); padding: var(--space-2) var(--space-3); font-weight: var(--weight-regular); }
+.srow { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); min-block-size: var(--control-height-touch); padding: var(--row-padding); font-weight: var(--weight-regular); }
 label.srow { cursor: pointer; }
 .srow-copy { display: grid; gap: var(--space-0-5); flex: 1 1 260px; min-inline-size: 0; font-weight: var(--weight-regular); }
 .srow-copy > :first-child { color: var(--ink); font-size: var(--text-ui); font-weight: var(--weight-regular); }
@@ -31,6 +32,7 @@ label.srow { cursor: pointer; }
   }
   .srow-control > :is(input:not([type="checkbox"]), select, .select):only-child { flex-grow: 1; }
 }
+.srow-control:has(> form) { flex-wrap: wrap; }
 .srow-control form { margin: 0; }
 .srow-problem { flex-basis: 100%; }
 .srow[data-stack] { align-items: stretch; flex-direction: column; }
@@ -51,8 +53,8 @@ label.srow { cursor: pointer; }
 [data-order] [data-drag="row"] { cursor: grab; }
 .row-actions { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-1); }
 [data-order] .dragging { opacity: 0.5; }
-form[data-order] + .hint { margin-block-start: var(--space-3); }
-.order-grip { display: inline-grid; place-items: center; margin-inline-end: var(--space-1); color: var(--muted); cursor: grab; vertical-align: middle; }
+form[data-order] + .hint { margin-block-start: calc(var(--space-4) + var(--space-1)); }
+.order-grip { display: grid; align-self: start; align-items: center; block-size: 1lh; color: var(--muted); cursor: grab; }
 tbody:has(> [data-drag]) > .empty-row { display: none; }
 /* the editor of a status page: its controls on the left, the page itself on the right */
 /* the page is the two panes and nothing else: the left one holds the page's
@@ -65,15 +67,14 @@ tbody:has(> [data-drag]) > .empty-row { display: none; }
 .preview { display: block; inline-size: 100%; block-size: 100%; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--background); }
 .editor-group { margin-block-start: var(--space-4); }
 .editor-group-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.editor-group-head h3:has(.order-grip) { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-2); }
 .editor-group-head h3 { overflow-wrap: anywhere; margin: 0; color: var(--muted); font-size: var(--text-sm); font-weight: var(--weight-regular); }
 .editor-list { list-style: none; margin: var(--space-2) 0 0; padding: 0; border: 1px solid var(--border); border-radius: var(--radius-card); overflow: hidden; }
 .editor-list > .empty-row { padding: var(--space-2) var(--space-3); font-size: var(--text-sm); }
 .editor-list:has(> [data-drag]) > .empty-row { display: none; }
-.editor-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-2) var(--space-3); padding: var(--space-2) var(--space-3); background: var(--background); }
+.editor-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-2) var(--space-3); padding: var(--row-padding); background: var(--background); }
 .editor-row + .editor-row { border-block-start: 1px solid var(--border); }
-.editor-row > .order-grip { align-self: start; margin: 0; }
-.editor-row > .order-grip, .editor-name .icon { margin-block-start: calc((1lh - var(--icon-size)) / 2); }
-.editor-name { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-0-5); min-inline-size: 0; }
+.editor-name { align-self: start; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-0-5); min-inline-size: 0; }
 .editor-name > a { display: grid; grid-template-columns: var(--icon-size) minmax(0, 1fr); color: var(--ink); font-weight: var(--weight-semibold); text-decoration: none; }
 .editor-name .meta { position: relative; padding-inline-start: calc(var(--icon-size) + var(--space-2)); }
 .editor-name .state { display: inline; white-space: normal; }
@@ -83,7 +84,6 @@ tbody:has(> [data-drag]) > .empty-row { display: none; }
 .editor-look > .select, .editor-look > select { flex: 1 1 0; inline-size: auto; min-inline-size: 0; }
 .editor-look .select-button { min-inline-size: 0; }
 .editor-status { flex-basis: 100%; }
-@media (pointer: coarse) { .editor-status { min-block-size: var(--control-height-touch); } }
 .editor-controls > section { margin-block-start: var(--space-6); }
 .editor-add { display: grid; grid-template-columns: minmax(0, 1fr) 9em; gap: var(--space-2); margin-block-start: var(--space-3); }
 @container (width < 20em) { .editor-add { grid-template-columns: minmax(0, 1fr); } }

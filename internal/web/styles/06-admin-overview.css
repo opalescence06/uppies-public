@@ -12,8 +12,8 @@
 .list > li + li { border-block-start: 1px solid var(--border); }
 .list-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: var(--space-1) var(--space-4); padding: var(--space-3) var(--space-4); text-decoration: none; }
 @media (hover: hover) { a.list-row:hover { background: var(--surface); color: inherit; } }
-.list-row .state { white-space: normal; align-items: baseline; overflow-wrap: anywhere; }
-.list-row .mark { translate: 0 var(--space-0-5); }
+:is(.list-row, .monitor-table) .state { white-space: normal; align-items: start; overflow-wrap: anywhere; }
+:is(.list-row, .monitor-table) .mark { margin-block-start: calc((1lh - var(--space-3)) / 2); }
 .list-note { overflow-wrap: anywhere; text-align: end; }
 .empty { margin: 0; padding: var(--space-5) var(--space-4); color: var(--muted); }
 .list form { margin: 0; }
@@ -29,18 +29,21 @@ table.dense tbody th a.with-icon {
   position: relative;
   display: inline-block;
   max-inline-size: min(26ch, 45vw);
+  vertical-align: top;
+  padding-block: max(0px, (var(--target-min) - 1lh) / 2);
   padding-inline-start: calc(var(--icon-size) + var(--space-1-5));
 }
 table.dense tbody th a.with-icon > :is(.icon, .nav-logo) {
   position: absolute;
   inset-inline-start: 0;
-  inset-block-start: 50%;
+  inset-block-start: max(0.5lh, var(--target-min) / 2);
   margin-block-start: 0;
   translate: 0 -50%;
 }
 table.dense tbody th a.with-icon + .cell-note { margin-block-start: calc(-1 * var(--space-0-5)); }
 table.dense .grip-cell { inline-size: var(--space-5); padding-inline-end: 0; }
-table.dense td.grip-cell .order-grip { display: grid; justify-content: start; margin: 0; }
+table.dense [data-drag] > :is(.grip-cell, th) { vertical-align: top; align-self: start; }
+table.dense [data-drag] .order-grip { block-size: max(1lh, var(--target-min)); }
 table.dense td time { white-space: nowrap; }
 table.dense th, table.dense td { padding: var(--space-1-5) var(--space-3); vertical-align: middle; }
 table.dense tbody tr:last-child > * { border-block-end: 0; }
@@ -87,6 +90,10 @@ table.dense tbody th a, .quiet-link { display: inline-block; min-block-size: var
 .monitor-table table.dense :is(th, td) { padding-block: var(--space-2); }
 .monitor-table table.dense td .cell-text { max-inline-size: 16ch; }
 
+@container (width > 76em) {
+  .monitor-table table.dense [data-drag] > :is(th, td) { padding: var(--row-padding); }
+  .monitor-table table.dense [data-drag] > .grip-cell { padding-inline-end: 0; }
+}
 @container (width <= 76em) {
   .monitor-table table { display: block; }
   .monitor-table thead { position: absolute; inline-size: 1px; block-size: 1px; clip-path: inset(50%); overflow: hidden; }
@@ -96,7 +103,7 @@ table.dense tbody th a, .quiet-link { display: inline-block; min-block-size: var
     grid-column: 1 / -1;
     grid-template-columns: subgrid;
     align-items: center;
-    padding: var(--space-2) var(--space-3);
+    padding: var(--row-padding);
     border-block-end: 1px solid var(--border);
   }
   .monitor-table tbody tr:last-child { border-block-end: 0; }
@@ -108,7 +115,6 @@ table.dense tbody th a, .quiet-link { display: inline-block; min-block-size: var
   .monitor-table table.dense tbody th a.with-icon,
   .monitor-table table.dense .condition .cell-note { white-space: normal; overflow-wrap: anywhere; }
   .monitor-table .condition { grid-area: state; text-align: end; }
-  .monitor-table .state { white-space: normal; overflow-wrap: anywhere; }
   .monitor-table .pages { grid-area: pages; }
   .monitor-table .history { grid-area: history; }
   .monitor-table .strip.mini { inline-size: 100%; }
@@ -137,7 +143,7 @@ table.dense tbody th a, .quiet-link { display: inline-block; min-block-size: var
 
 @container (width < 40em) {
   .monitor-table tbody tr:not([hidden]) { row-gap: var(--space-1); }
-  .monitor-table :is(.overview-rows, .pages-rows) :is(th, .condition) { align-self: baseline; }
+  .monitor-table :is(.overview-rows, .pages-rows) :is(th, .condition) { align-self: start; }
   .monitor-table :is(.manage-rows, .project-rows) .condition {
     display: flex;
     flex-wrap: wrap;
@@ -152,7 +158,7 @@ table.dense tbody th a, .quiet-link { display: inline-block; min-block-size: var
   .monitor-table tbody { column-gap: var(--space-4); }
   .monitor-table .condition { text-align: start; }
   .monitor-table table.dense tbody td.pages { padding-inline-start: calc(var(--text-sm) + var(--space-1-5)); }
-  :is(.overview-rows, .project-rows) tbody { grid-template-columns: minmax(0, 1fr) 10em minmax(0, 1fr) 6em; }
+  :is(.overview-rows, .project-rows) tbody { grid-template-columns: minmax(0, 1fr) 10em minmax(0, 1fr) minmax(6em, max-content); }
   .overview-rows tbody tr { grid-template-areas: "name state history uptime" "pages state history latency"; }
   .project-rows tbody tr { grid-template-areas: "name state history uptime" "name state checked latency"; }
   .manage-rows tbody { grid-template-columns: var(--space-6) minmax(0, 1fr) 10em 13em; }
