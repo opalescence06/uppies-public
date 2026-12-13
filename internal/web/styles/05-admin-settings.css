@@ -1,17 +1,16 @@
 
 /* settings: one narrow column of bordered groups. each row has its label and
    help on the left and its control on the right, after the settings of mux. */
-body.admin { --row-padding: var(--space-3) var(--space-4); }
 .settings { inline-size: 100%; }
 /* tabs: one rule under the bar, and the open tab carries it in ink */
-.tabs { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); margin-block: var(--space-4) var(--space-2); border-block-end: 1px solid var(--border); }
+.tabs { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); margin-block: var(--space-4) var(--space-5); border-block-end: 1px solid var(--border); }
 .tabs a { display: inline-flex; align-items: center; min-block-size: var(--field-height); margin-block-end: -1px; border-block-end: 2px solid transparent; color: var(--muted); font-weight: var(--weight-semibold); text-decoration: none; }
 @media (hover: hover) { .tabs a:hover { color: var(--ink); border-block-end-color: var(--border-strong); } }
 .tabs a[aria-current] { color: var(--ink); border-block-end-color: var(--ink); }
 .has-script:not(.panes-ready) .pane, .pane[hidden] { display: none; }
 /* a form row for another monitor kind (admin.js) */
 .srow[data-kinds][hidden] { display: none; }
-.pane > .group-title:first-child { margin-block-start: var(--space-4); }
+.pane > section:first-child { margin-block-start: 0; }
 .group-title { margin: var(--space-5) 0 var(--space-2); color: var(--muted); font-size: var(--text-sm); font-weight: var(--weight-semibold); scroll-margin-block-start: var(--space-4); }
 .group-title h2 { color: inherit; font: inherit; }
 .group { border: 1px solid var(--border); border-radius: var(--radius-card); }
@@ -41,7 +40,7 @@ label.srow { cursor: pointer; }
 .push-end { margin-inline-start: auto; }
 .facts { display: flex; flex-wrap: wrap; gap: var(--space-1-5) var(--space-4); margin: var(--space-2) 0 0; padding: 0; list-style: none; color: var(--muted); font-size: var(--text-sm); }
 .facts strong { color: var(--ink); }
-.update-row { display: grid; gap: var(--space-1); padding: var(--space-3); }
+.update-row { display: grid; gap: var(--space-1); padding: var(--row-padding); }
 .update-row .update-body { font-size: var(--text-ui); }
 /* an update's edit button sits at the end of its heading line. negative
    margins make it take one line of text in the layout, so the heading keeps
@@ -70,7 +69,7 @@ tbody:has(> [data-drag]) > .empty-row { display: none; }
 .editor-group-head h3:has(.order-grip) { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-2); }
 .editor-group-head h3 { overflow-wrap: anywhere; margin: 0; color: var(--muted); font-size: var(--text-sm); font-weight: var(--weight-regular); }
 .editor-list { list-style: none; margin: var(--space-2) 0 0; padding: 0; border: 1px solid var(--border); border-radius: var(--radius-card); overflow: hidden; }
-.editor-list > .empty-row { padding: var(--space-2) var(--space-3); font-size: var(--text-sm); }
+.editor-list > .empty-row { padding: var(--row-padding); font-size: var(--text-sm); }
 .editor-list:has(> [data-drag]) > .empty-row { display: none; }
 .editor-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-2) var(--space-3); padding: var(--row-padding); background: var(--background); }
 .editor-row + .editor-row { border-block-start: 1px solid var(--border); }
@@ -130,7 +129,6 @@ tbody:has(> [data-drag]) > .empty-row { display: none; }
 .swatch-330 { --hue: 330; }
 .visually-hidden { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-.list-intro { margin-block-end: var(--space-5); }
 .table-search { margin-block-end: var(--space-3); }
 .table-search:not([hidden]) { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
 .table-search > input { flex: 1 1 calc(var(--space-8) * 3); min-inline-size: 0; inline-size: auto; }
