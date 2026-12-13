@@ -7,6 +7,7 @@ import (
 	"embed"
 	"encoding/hex"
 	"errors"
+	"fmt"
 	"html/template"
 	"io/fs"
 	"log/slog"
@@ -17,6 +18,7 @@ import (
 	"time"
 
 	"uppies/internal/alert"
+	"uppies/internal/identity"
 	"uppies/internal/store"
 )
 
@@ -38,31 +40,63 @@ type Server struct {
 	log   *slog.Logger
 	// monitorsChanged tells the check engine that monitors were added, edited or removed.
 	monitorsChanged func()
-	// mailer sends test emails. It is nil when no SMTP server is configured.
-	mailer    *alert.Mailer
-	pages     map[string]*template.Template
-	appCSS    []byte
-	logins    *loginLimiter
-	now       func() time.Time
-	startedAt time.Time
+	// mailer sends alert and password-reset emails. It is nil when SMTP is not configured.
+	mailer                     *alert.Mailer
+	pages                      map[string]*template.Template
+	appCSS                     []byte
+	loginAttempts              *attemptLimiter
+	oidcStarts                 *attemptLimiter
+	oidc                       identity.Provider
+	oidcAllowedDomainsOverride string
+	publicURL                  string
+	now                        func() time.Time
+	startedAt                  time.Time
+}
+
+// Options contains optional web-server integrations.
+type Options struct {
+	OIDC               identity.Provider
+	OIDCAllowedDomains string
+	PublicURL          string
 }
 
 // New builds the server. monitorsChanged is called after every monitor
 // change. mailer may be nil.
 func New(st *store.Store, log *slog.Logger, monitorsChanged func(), mailer *alert.Mailer) (*Server, error) {
+	return NewWithOptions(st, log, monitorsChanged, mailer, Options{})
+}
+
+// NewWithOptions builds the server with optional integrations.
+func NewWithOptions(st *store.Store, log *slog.Logger, monitorsChanged func(), mailer *alert.Mailer, options Options) (*Server, error) {
+	allowedDomainsOverride := ""
+	if options.OIDCAllowedDomains != "" {
+		var err error
+		allowedDomainsOverride, err = normalizeOIDCAllowedDomains(options.OIDCAllowedDomains)
+		if err != nil {
+			return nil, fmt.Errorf("invalid OIDC allowed domains: %w", err)
+		}
+	}
+	publicURL, err := normalizePublicURL(options.PublicURL)
+	if err != nil {
+		return nil, fmt.Errorf("invalid public URL: %w", err)
+	}
 	s := &Server{
-		store:           st,
-		log:             log,
-		monitorsChanged: monitorsChanged,
-		mailer:          mailer,
-		pages:           make(map[string]*template.Template),
-		logins:          newLoginLimiter(),
-		now:             time.Now,
-		startedAt:       time.Now(),
+		store:                      st,
+		log:                        log,
+		monitorsChanged:            monitorsChanged,
+		mailer:                     mailer,
+		oidc:                       options.OIDC,
+		oidcAllowedDomainsOverride: allowedDomainsOverride,
+		publicURL:                  publicURL,
+		pages:                      make(map[string]*template.Template),
+		loginAttempts:              newAttemptLimiter(maxLoginFailures),
+		oidcStarts:                 newAttemptLimiter(maxOIDCStarts),
+		now:                        time.Now,
+		startedAt:                  time.Now(),
 	}
 	names := []string{
-		"index.html", "index_incidents_archive.html", "status.html", "error.html", "setup.html", "login.html", "dashboard.html",
-		"project.html", "monitor_form.html", "incident_new.html", "incident.html", "settings.html", "history.html", "monitor.html", "alerts.html", "monitors.html", "maintenance.html", "maintenance_history.html", "editor.html", "projects.html", "appearance.html", "instance.html", "users.html", "api_tokens.html",
+		"index.html", "index_incidents_archive.html", "status.html", "error.html", "setup.html", "login.html", "reset_password.html", "dashboard.html",
+		"project.html", "monitor_form.html", "monitor_view.html", "incident_new.html", "incident.html", "settings.html", "history.html", "monitor.html", "alerts.html", "monitors.html", "maintenance.html", "maintenance_history.html", "editor.html", "projects.html", "appearance.html", "instance.html", "users.html", "profile.html", "api_tokens.html",
 	}
 	icons, err := staticFiles.ReadFile("static/icons.svg")
 	if err != nil {
@@ -84,7 +118,7 @@ func New(st *store.Store, log *slog.Logger, monitorsChanged func(), mailer *aler
 		s.appCSS = append(s.appCSS, data...)
 	}
 	assets := make(map[string]string)
-	for _, name := range []string{"tokens.css", "app.css", "admin.js", "noscript.css"} {
+	for _, name := range []string{"tokens.css", "app.css", "admin.js", "noscript.css", "tz.js"} {
 		data := s.appCSS
 		if name != "app.css" {
 			data, err = staticFiles.ReadFile("static/" + name)
@@ -118,7 +152,7 @@ func (s *Server) Handler() (http.Handler, error) {
 	}
 	mux := http.NewServeMux()
 
-	// Public entry points. Everything else below requires a signed-in admin.
+	// Public entry points.
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusNoContent)
 	})
@@ -134,6 +168,7 @@ func (s *Server) Handler() (http.Handler, error) {
 	mux.HandleFunc("GET /theme.css", s.handleInstanceTheme)
 	mux.HandleFunc("GET /sign-in-background", s.handleSignInBackground)
 	mux.HandleFunc("GET /favicon.ico", s.handleInstanceFavicon)
+	mux.HandleFunc("GET /logo", s.handleInstanceLogo)
 	mux.HandleFunc("GET /s/{slug}", s.handleStatusPage)
 	mux.HandleFunc("GET /s/{slug}/history", s.handleHistory)
 	mux.HandleFunc("GET /s/{slug}/theme.css", s.handleTheme)
@@ -150,62 +185,88 @@ func (s *Server) Handler() (http.Handler, error) {
 	mux.HandleFunc("POST /admin/setup", s.handleSetup)
 	mux.HandleFunc("GET /admin/login", s.handleLoginForm)
 	mux.HandleFunc("POST /admin/login", s.handleLogin)
+	mux.HandleFunc("GET /admin/reset-password", s.handleResetPasswordForm)
+	mux.HandleFunc("POST /admin/reset-password", s.handleResetPassword)
+	mux.HandleFunc("POST /auth/oidc/start", s.handleOIDCStart)
+	mux.HandleFunc("GET /auth/oidc/callback", s.handleOIDCCallback)
 
 	admin := func(pattern string, handler http.HandlerFunc) {
 		mux.Handle(pattern, s.requireAdmin(handler))
 	}
-	admin("POST /admin/logout", s.handleLogout)
-	admin("GET /admin", s.handleDashboard)
-	admin("GET /admin/appearance", s.handleAppearance)
-	admin("POST /admin/appearance", s.handleSaveAppearance)
+	signedIn := func(pattern string, handler http.HandlerFunc) {
+		mux.Handle(pattern, s.requireSignedIn(handler))
+	}
+	monitorReader := func(pattern string, handler http.HandlerFunc) {
+		mux.Handle(pattern, s.requireMonitorReader(handler))
+	}
+	monitorEditor := func(pattern string, handler http.HandlerFunc) {
+		mux.Handle(pattern, s.requireMonitorEditor(handler))
+	}
+	signedIn("POST /admin/logout", s.handleLogout)
+	signedIn("GET /admin", s.handleDashboard)
+	signedIn("GET /admin/appearance", s.handleAppearance)
+	signedIn("POST /admin/appearance/preferences", s.handleSaveUserAppearance)
+	admin("POST /admin/appearance/site", s.handleSaveSiteAppearance)
 	admin("POST /admin/appearance/sign-in", s.handleSaveSignInPage)
 	admin("POST /admin/appearance/favicon", s.handleSaveFavicon)
+	admin("POST /admin/appearance/logo", s.handleSaveLogo)
 	admin("GET /admin/instance", s.handleInstance)
 	admin("POST /admin/instance", s.handleSaveInstance)
 	admin("GET /admin/users", s.handleUsers)
 	admin("POST /admin/users", s.handleCreateUser)
-	admin("POST /admin/users/password", s.handleChangePassword)
+	admin("POST /admin/users/{id}", s.handleUpdateUser)
 	admin("POST /admin/users/{id}/delete", s.handleDeleteUser)
+	admin("POST /admin/users/{id}/password", s.handleAdminSetPassword)
+	admin("POST /admin/users/{id}/reset", s.handleSendPasswordReset)
+	signedIn("GET /admin/profile", s.handleProfile)
+	signedIn("POST /admin/profile", s.handleUpdateProfile)
+	signedIn("POST /admin/profile/password", s.handleChangePassword)
+	signedIn("POST /admin/profile/delete", s.handleDeleteOwnUser)
+	signedIn("POST /admin/auth/oidc/link", s.handleOIDCLinkStart)
+	signedIn("POST /admin/auth/oidc/unlink", s.handleOIDCUnlink)
 	admin("GET /admin/api-tokens", s.handleAPITokens)
 	admin("POST /admin/api-tokens", s.handleCreateAPIToken)
 	admin("GET /admin/api-tokens/{id}", s.handleAPIToken)
 	admin("POST /admin/api-tokens/{id}/permissions", s.handleAPITokenPermissions)
 	admin("POST /admin/api-tokens/{id}/revoke", s.handleRevokeAPIToken)
-	admin("GET /admin/projects", s.handleProjects)
-	admin("POST /admin/projects", s.handleCreateProject)
-	admin("POST /admin/projects/order", s.handleOrderProjects)
-	admin("GET /admin/projects/{id}", s.handleProject)
-	admin("GET /admin/projects/{id}/editor", s.handleEditor)
-	admin("POST /admin/projects/{id}/delete", s.handleDeleteProject)
-	admin("POST /admin/projects/{id}/placements", s.handleSavePlacements)
-	admin("POST /admin/projects/{id}/look", s.handleSaveLook)
-	admin("GET /admin/projects/{id}/maintenance", s.handleMaintenanceHistory)
-	admin("POST /admin/projects/{id}/maintenance", s.handleCreateMaintenance)
-	admin("GET /admin/projects/{id}/maintenance/{window}", s.handleMaintenanceWindow)
-	admin("POST /admin/projects/{id}/maintenance/{window}/end", s.handleEndMaintenance)
-	admin("POST /admin/projects/{id}/maintenance/{window}/updates", s.handleAddMaintenanceUpdate)
-	admin("POST /admin/projects/{id}/maintenance/{window}/delete", s.handleDeleteMaintenance)
-	admin("GET /admin/projects/{id}/settings", s.handleSettings)
-	admin("POST /admin/projects/{id}/settings", s.handleUpdateSettings)
-	admin("POST /admin/projects/{id}/images", s.handleUpdateImages)
-	admin("GET /admin/alerts", s.handleAlerts)
-	admin("POST /admin/alerts", s.handleCreateChannel)
-	admin("POST /admin/alerts/{channel}/delete", s.handleDeleteChannel)
-	admin("POST /admin/alerts/{channel}/test", s.handleTestChannel)
-	admin("GET /admin/projects/{id}/monitors/new", s.handleNewMonitorOnPage)
-	admin("GET /admin/monitors", s.handleMonitors)
-	admin("GET /admin/monitors/new", s.handleNewMonitorForm)
-	admin("POST /admin/monitors", s.handleCreateMonitor)
-	admin("POST /admin/monitors/order", s.handleOrderMonitors)
-	admin("GET /admin/monitors/{id}", s.handleEditMonitorForm)
-	admin("POST /admin/monitors/{id}", s.handleUpdateMonitor)
-	admin("POST /admin/monitors/{id}/delete", s.handleDeleteMonitor)
-	admin("GET /admin/projects/{id}/incidents/new", s.handleNewIncidentForm)
-	admin("POST /admin/projects/{id}/incidents", s.handleCreateIncident)
-	admin("GET /admin/incidents/{id}", s.handleIncident)
-	admin("POST /admin/incidents/{id}/updates", s.handleAddIncidentUpdate)
-	admin("POST /admin/incidents/{id}/publish", s.handlePublishIncident)
-	admin("POST /admin/incidents/{id}/delete", s.handleDeleteIncident)
+	monitorReader("GET /admin/projects", s.handleProjects)
+	monitorEditor("POST /admin/projects", s.handleCreateProject)
+	monitorEditor("POST /admin/projects/order", s.handleOrderProjects)
+	monitorReader("GET /admin/projects/{id}", s.handleProject)
+	monitorEditor("GET /admin/projects/{id}/editor", s.handleEditor)
+	monitorEditor("POST /admin/projects/{id}/delete", s.handleDeleteProject)
+	monitorEditor("POST /admin/projects/{id}/placements", s.handleSavePlacements)
+	monitorEditor("POST /admin/projects/{id}/look", s.handleSaveLook)
+	monitorReader("GET /admin/projects/{id}/maintenance", s.handleMaintenanceHistory)
+	monitorEditor("POST /admin/projects/{id}/maintenance", s.handleCreateMaintenance)
+	monitorReader("GET /admin/projects/{id}/maintenance/{window}", s.handleMaintenanceWindow)
+	monitorEditor("POST /admin/projects/{id}/maintenance/{window}/end", s.handleEndMaintenance)
+	monitorEditor("POST /admin/projects/{id}/maintenance/{window}/updates", s.handleAddMaintenanceUpdate)
+	monitorEditor("POST /admin/projects/{id}/maintenance/{window}/updates/{update}/edit", s.handleEditMaintenanceUpdate)
+	monitorEditor("POST /admin/projects/{id}/maintenance/{window}/delete", s.handleDeleteMaintenance)
+	monitorEditor("GET /admin/projects/{id}/settings", s.handleSettings)
+	monitorEditor("POST /admin/projects/{id}/settings", s.handleUpdateSettings)
+	monitorEditor("POST /admin/projects/{id}/images", s.handleUpdateImages)
+	monitorReader("GET /admin/alerts", s.handleAlerts)
+	monitorEditor("POST /admin/alerts", s.handleCreateChannel)
+	monitorEditor("POST /admin/alerts/{channel}/body", s.handleUpdateWebhookBody)
+	monitorEditor("POST /admin/alerts/{channel}/delete", s.handleDeleteChannel)
+	monitorEditor("POST /admin/alerts/{channel}/test", s.handleTestChannel)
+	monitorEditor("GET /admin/projects/{id}/monitors/new", s.handleNewMonitorOnPage)
+	monitorReader("GET /admin/monitors", s.handleMonitors)
+	monitorEditor("GET /admin/monitors/new", s.handleNewMonitorForm)
+	monitorEditor("POST /admin/monitors", s.handleCreateMonitor)
+	monitorEditor("POST /admin/monitors/order", s.handleOrderMonitors)
+	monitorReader("GET /admin/monitors/{id}", s.handleMonitorAccess)
+	monitorEditor("POST /admin/monitors/{id}", s.handleUpdateMonitor)
+	monitorEditor("POST /admin/monitors/{id}/delete", s.handleDeleteMonitor)
+	monitorEditor("GET /admin/projects/{id}/incidents/new", s.handleNewIncidentForm)
+	monitorEditor("POST /admin/projects/{id}/incidents", s.handleCreateIncident)
+	monitorReader("GET /admin/incidents/{id}", s.handleIncident)
+	monitorEditor("POST /admin/incidents/{id}/updates", s.handleAddIncidentUpdate)
+	monitorEditor("POST /admin/incidents/{id}/updates/{update}/edit", s.handleEditIncidentUpdate)
+	monitorEditor("POST /admin/incidents/{id}/publish", s.handlePublishIncident)
+	monitorEditor("POST /admin/incidents/{id}/delete", s.handleDeleteIncident)
 
 	s.registerAPI(mux)
 	crossOrigin := http.NewCrossOriginProtection()
@@ -243,7 +304,7 @@ func limitBody(next http.Handler) http.Handler {
 			limit = maxUploadBytes
 		case r.URL.Path == "/admin/appearance/sign-in":
 			limit = maxBackgroundUploadBytes
-		case r.URL.Path == "/admin/appearance/favicon":
+		case r.URL.Path == "/admin/appearance/favicon", r.URL.Path == "/admin/appearance/logo":
 			limit = maxUploadBytes
 		}
 		r.Body = http.MaxBytesReader(w, r.Body, limit)
@@ -274,21 +335,21 @@ func (s *Server) fail(w http.ResponseWriter, r *http.Request, err error) {
 	case errors.Is(err, store.ErrNotFound):
 		s.render(w, r, http.StatusNotFound, "error.html", errorPage{
 			Chrome:  chrome{Title: "not found", Auth: true},
-			Heading: "nothing here.",
+			Heading: "page not found",
 			Message: "this page does not exist, or it was removed.",
 		})
 	case errors.As(err, &tooLarge):
 		s.render(w, r, http.StatusRequestEntityTooLarge, "error.html", errorPage{
 			Chrome:  chrome{Title: "too large", Auth: true},
 			Heading: "that form is too large.",
-			Message: "shorten the text and send it again.",
+			Message: "shorten the text or choose a smaller file, then try again.",
 		})
 	default:
 		s.log.Error("request failed", "method", r.Method, "path", r.URL.Path, "error", err)
 		s.render(w, r, http.StatusInternalServerError, "error.html", errorPage{
 			Chrome:  chrome{Title: "error", Auth: true},
 			Heading: "something broke on our side.",
-			Message: "the error was logged. try again in a moment.",
+			Message: "try again in a moment.",
 		})
 	}
 }
@@ -306,6 +367,7 @@ func pathID(r *http.Request) (int64, error) {
 type chrome struct {
 	Title string
 	Admin bool // show the admin navigation
+	Role  string
 	// Auth marks the pages that centre one card on the screen: sign-in, setup,
 	// the public list and errors.
 	Auth bool
@@ -323,6 +385,15 @@ type chrome struct {
 	AuthBackground string
 	// AuthImage is the version of the uploaded background, or 0 when there is none.
 	AuthImage int64
+	// Logo is the version of the install's logo, or 0 when there is none. The
+	// install's name shows it in place of the status icon.
+	Logo int64
+	// Location is the zone the admin pages show times in.
+	Location *time.Location
+	// Zone names the zone a public page shows its times in. A page that sets
+	// it loads tz.js, which saves the browser's zone and reloads once when it
+	// differs.
+	Zone string
 	// Favicon is the address of the install's own favicon, empty when it has
 	// none, in which case the built-in one is linked. A status page with a
 	// favicon of its own links that one after it, and the later link wins.
@@ -362,13 +433,11 @@ type navProject struct {
 }
 
 var templateFuncs = template.FuncMap{
-	"utc": func(ms int64) string {
-		return time.UnixMilli(ms).UTC().Format("2006-01-02 15:04") + " utc"
-	},
+	"embedAttr": template.HTMLEscapeString,
 	// local shows a time in the given zone with its offset, which stays
 	// unambiguous where zone abbreviations do not.
 	"local": func(zone *time.Location, ms int64) string {
-		if zone == time.UTC {
+		if zone == nil || zone == time.UTC {
 			return time.UnixMilli(ms).UTC().Format("2006-01-02 15:04") + " utc"
 		}
 		return time.UnixMilli(ms).In(zone).Format("2006-01-02 15:04 -07:00")
@@ -400,4 +469,6 @@ var templateFuncs = template.FuncMap{
 	"seconds": func(ms int) int {
 		return ms / 1000
 	},
+	"markdown":   renderMarkdown,
+	"longUpdate": longUpdate,
 }
