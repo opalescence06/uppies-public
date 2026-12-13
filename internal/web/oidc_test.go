@@ -154,7 +154,7 @@ func TestOIDCLoginUsesLinkedIdentityAndOneTimeState(t *testing.T) {
 	}
 }
 
-func TestOIDCLoginProvisionsUnlinkedIdentityAsSeparateAccount(t *testing.T) {
+func TestOIDCProvisionedAccountCanSignInWithAdminSetPassword(t *testing.T) {
 	provider := &fakeOIDCProvider{
 		identity: identity.Identity{
 			Issuer: "https://idp.example.test", Subject: "new-user",
@@ -212,6 +212,19 @@ func TestOIDCLoginProvisionsUnlinkedIdentityAsSeparateAccount(t *testing.T) {
 		"username": {provider.identity.Email}, "password": {"correct-horse-battery"},
 	}, nil); resp.StatusCode != http.StatusUnauthorized {
 		t.Fatalf("new SSO account accepted a local password: %d", resp.StatusCode)
+	}
+	if resp := s.post(t, s.admin, "/admin/users/"+int64Path(userID)+"/password", url.Values{
+		"password": {"admin-set-password"}, "confirmation": {"admin-set-password"},
+	}, nil); resp.StatusCode != http.StatusSeeOther {
+		t.Fatalf("admin set SSO account password: got %d to %q", resp.StatusCode, resp.Header.Get("Location"))
+	}
+	if resp := s.post(t, newOIDCBrowser(t), "/admin/login", url.Values{
+		"username": {provider.identity.Email}, "password": {"wrong-admin-set-password"},
+	}, nil); resp.StatusCode != http.StatusUnauthorized {
+		t.Fatalf("SSO account accepted an incorrect admin-set password: %d", resp.StatusCode)
+	}
+	if client := loginUserForTest(t, s, provider.identity.Email, "admin-set-password"); client == nil {
+		t.Fatal("sign in to SSO account with admin-set password failed")
 	}
 }
 
