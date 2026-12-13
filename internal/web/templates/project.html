@@ -31,14 +31,13 @@
           {{template "monitor-target-note" (pair .Monitor .Category)}}
         </th>
         <td class="condition">
-          <span class="state state-{{.State}}">{{template "mark" .State}}{{.Word}}</span>
+          {{template "state" .}}
           {{if and .LastError (eq .State "down")}}{{template "table-note" .LastError}}{{end}}
           {{if .CertExpiresAtMs}}{{template "table-note" (printf "days until certificate expiry: %d" (daysUntil .CertExpiresAtMs))}}{{end}}
         </td>
-        <td class="history"><div class="strip mini" role="img" aria-label="uptime {{.Uptime}}">{{range .Days}}<span class="day day-{{.State}}" data-tip="{{.Label}}"></span>{{end}}</div></td>
-        <td class="number uptime">{{.Uptime}}</td>
+        {{template "table-uptime" .}}
         <td class="checked">{{if .LastCheckAtMs}}<time datetime="{{rfc3339 .LastCheckAtMs}}">{{local $.Zone .LastCheckAtMs}}</time>{{else}}<span class="muted">not yet</span>{{end}}</td>
-        <td class="number latency">{{if and .LastCheckAtMs (eq .State "ok") (ne .Kind "push")}}{{.LastLatencyMs}} ms{{end}}</td>
+        {{template "table-latency" .}}
       </tr>
       {{end}}
     </tbody>

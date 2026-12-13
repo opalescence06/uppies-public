@@ -51,6 +51,7 @@ label.srow { cursor: pointer; }
 [data-order] [data-drag="row"] { cursor: grab; }
 .row-actions { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-1); }
 [data-order] .dragging { opacity: 0.5; }
+form[data-order] + .hint { margin-block-start: var(--space-3); }
 .order-grip { display: inline-grid; place-items: center; margin-inline-end: var(--space-1); color: var(--muted); cursor: grab; vertical-align: middle; }
 tbody:has(> [data-drag]) > .empty-row { display: none; }
 /* the editor of a status page: its controls on the left, the page itself on the right */
@@ -70,16 +71,13 @@ tbody:has(> [data-drag]) > .empty-row { display: none; }
 .editor-list:has(> [data-drag]) > .empty-row { display: none; }
 .editor-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-2) var(--space-3); padding: var(--space-2) var(--space-3); background: var(--background); }
 .editor-row + .editor-row { border-block-start: 1px solid var(--border); }
-.editor-grip { display: grid; place-items: center; color: var(--muted); cursor: grab; }
+.editor-row > .order-grip { align-self: start; margin: 0; }
+.editor-row > .order-grip, .editor-name .icon { margin-block-start: calc((1lh - var(--icon-size)) / 2); }
 .editor-name { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-0-5); min-inline-size: 0; }
-.editor-name > a, .editor-name .state {
-  display: inline-grid;
-  grid-template-columns: var(--icon-size) minmax(0, 1fr);
-  column-gap: var(--space-2);
-  white-space: normal;
-}
-.editor-name .mark { justify-self: center; }
-.editor-name > a { color: var(--ink); font-weight: var(--weight-semibold); text-decoration: none; overflow-wrap: anywhere; }
+.editor-name > a { display: grid; grid-template-columns: var(--icon-size) minmax(0, 1fr); color: var(--ink); font-weight: var(--weight-semibold); text-decoration: none; }
+.editor-name .meta { position: relative; padding-inline-start: calc(var(--icon-size) + var(--space-2)); }
+.editor-name .state { display: inline; white-space: normal; }
+.editor-name .mark { position: absolute; inset-inline-start: calc(var(--icon-size) / 2); inset-block-start: 0.5lh; translate: -50% -50%; }
 .editor-moves { display: flex; gap: var(--space-0-5); }
 .editor-look { grid-column: 2 / -1; display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .editor-look > .select, .editor-look > select { flex: 1 1 0; inline-size: auto; min-inline-size: 0; }
@@ -105,12 +103,11 @@ tbody:has(> [data-drag]) > .empty-row { display: none; }
 .toast { position: fixed; inset-block-end: var(--space-4); inset-inline-end: var(--space-4); z-index: 10; margin: 0; padding: var(--space-2) var(--space-3); border: 1px solid var(--border-strong); border-radius: var(--radius-round); background: var(--elevated); box-shadow: var(--shadow-popover); color: var(--ink); font-size: var(--text-ui); opacity: 0; translate: 0 var(--space-2); pointer-events: none; transition: opacity var(--motion-fast) var(--ease-out), translate var(--motion-fast) var(--ease-out); }
 .toast-shown { opacity: 1; translate: 0 0; }
 .toast-failed { border-color: var(--status-danger); color: var(--status-danger); }
-.checks { display: grid; gap: var(--space-1); }
 
 /* radio buttons drawn as one segmented control */
 .segmented { display: inline-flex; flex-wrap: wrap; padding: var(--space-0-5); border: 1px solid var(--border-control); border-radius: var(--radius-control); background: var(--surface); }
 .segmented label { position: relative; font-weight: var(--weight-regular); cursor: pointer; }
-.segmented input { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; opacity: 0; margin: 0; cursor: pointer; }
+.segmented input, .swatch input { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; opacity: 0; margin: 0; cursor: pointer; }
 .segmented span { display: inline-flex; align-items: center; min-block-size: var(--control-height-sm); padding-inline: var(--space-2); border-radius: var(--radius-inner); }
 .segmented input:checked + span { background: var(--background); box-shadow: 0 0 0 1px var(--border-strong); font-weight: var(--weight-semibold); }
 .segmented input:focus-visible + span { outline: var(--focus-width) solid var(--focus-color); outline-offset: var(--focus-offset); }
@@ -118,7 +115,6 @@ tbody:has(> [data-drag]) > .empty-row { display: none; }
 /* radio buttons drawn as colour swatches. the colours match what the status page will use. */
 .swatches { display: flex; flex-wrap: wrap; gap: var(--space-1-5); }
 .swatch { position: relative; display: inline-flex; align-items: center; justify-content: center; inline-size: var(--control-height-sm); block-size: var(--control-height-sm); border-radius: var(--radius-round); background: light-dark(oklch(0.45 0.075 var(--hue)), oklch(0.8 0.075 var(--hue))); cursor: pointer; }
-.swatch input { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; opacity: 0; margin: 0; cursor: pointer; }
 .swatch:has(input:checked) { outline: var(--focus-width) solid var(--ink); outline-offset: var(--focus-offset); }
 .swatch:has(input:focus-visible) { outline-color: var(--focus-color); }
 /* a custom hue has no class of its own, so its colour is drawn by an svg circle */

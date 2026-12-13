@@ -39,7 +39,7 @@
           <a class="with-icon" href="/admin/projects/{{.ID}}" title="{{.Name}}">{{if .LogoVersion}}<img class="nav-logo" src="/s/{{.Slug}}/images/logo?v={{.LogoVersion}}" alt="" width="12" height="12">{{else}}{{template "icon" "globe"}}{{end}}{{.Name}}</a>
           {{with .Tagline}}{{template "table-note" .}}{{end}}
         </th>
-        <td class="condition"><span class="state state-{{.State}}">{{template "mark" .State}}{{.Word}}</span></td>
+        <td class="condition">{{template "state" .}}</td>
         <td class="number count">{{.Monitors}}<span class="compact-label"> monitor{{if ne .Monitors 1}}s{{end}}</span></td>
         <td class="pages">
           <a class="quiet-link target" href="/s/{{.Slug}}" title="/s/{{.Slug}}"><span class="cell-text">/s/{{.Slug}}</span></a>

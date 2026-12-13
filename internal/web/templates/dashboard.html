@@ -39,10 +39,9 @@
       <tr>
         <th scope="row"><a class="with-icon" href="/admin/monitors/{{.ID}}" title="{{.Name}}">{{template "icon" (kindIcon .Kind)}}{{.Name}}</a></th>
         <td class="pages">{{if .Pages}}{{template "table-page-links" .Pages}}{{else}}<span class="meta">none</span>{{end}}</td>
-        <td class="condition"><span class="state state-{{.State}}">{{template "mark" .State}}{{.Word}}</span></td>
-        <td class="history"><div class="strip mini" role="img" aria-label="uptime {{.Uptime}}">{{range .Days}}<span class="day day-{{.State}}" data-tip="{{.Label}}"></span>{{end}}</div></td>
-        <td class="number uptime">{{.Uptime}}</td>
-        <td class="number latency">{{if and .LastCheckAtMs (eq .State "ok") (ne .Kind "push")}}{{.LastLatencyMs}} ms{{end}}</td>
+        <td class="condition">{{template "state" .}}</td>
+        {{template "table-uptime" .}}
+        {{template "table-latency" .}}
       </tr>
       {{end}}
     </tbody>
