@@ -4,10 +4,10 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  block-size: var(--control-height);
+  min-block-size: var(--field-height);
   padding-inline: var(--space-3);
   border: 1px solid var(--control-fill);
-  border-radius: var(--radius-control);
+  border-radius: var(--space-2);
   background: var(--control-fill);
   color: var(--control-ink);
   font: inherit;
@@ -25,11 +25,6 @@
 .button.danger { background: var(--status-danger); border-color: var(--status-danger); color: var(--background); }
 
 :root { --field-height: max(var(--control-height), calc(var(--space-6) + var(--space-1))); }
-:is(.editor-add, .table-filters, .datetime-time) > .button {
-  block-size: auto;
-  min-block-size: var(--field-height);
-  border-radius: var(--space-2);
-}
 
 .form { display: grid; gap: var(--space-4); }
 .form.narrow { max-inline-size: 420px; }
@@ -51,7 +46,14 @@ input:not([type="checkbox"], [type="radio"], [type="file"]), select, textarea, .
 }
 input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
 textarea { resize: vertical; padding-block: var(--space-2); line-height: var(--leading-body); }
+main[tabindex="-1"]:focus { outline: none; }
 :is(input, select, textarea, .select-button):focus-visible { outline-offset: var(--focus-offset); }
+@media (forced-colors: none) {
+  :is(input:not([type="checkbox"], [type="radio"], [type="file"]), textarea, select, .select-button):focus-visible {
+    outline: none;
+    box-shadow: inset 0 0 0 1px var(--focus-color);
+  }
+}
 :is(input:not([type="checkbox"], [type="radio"], [type="file"]), select, textarea, .select-button):focus,
 .select-button[aria-expanded="true"] {
   border-color: var(--focus-color);
@@ -78,7 +80,7 @@ select {
 .select-value { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .select-list { position: fixed; inset: auto; margin: 0; padding: var(--space-1); max-block-size: min(var(--space-8) * 4, 50dvh - var(--space-6)); max-inline-size: calc(100vw - var(--space-4)); overflow-y: auto; overscroll-behavior: contain; list-style: none; border: 1px solid var(--border-strong); border-radius: var(--radius-control); background: var(--elevated); box-shadow: var(--shadow-popover); color: var(--ink); font-size: var(--text-ui); }
 .select-list:popover-open { animation: tip var(--motion-fast) var(--ease-out); }
-.select-list [role="option"] { display: flex; align-items: center; min-block-size: var(--control-height); padding-inline: var(--space-2); border-radius: var(--radius-control); cursor: pointer; overflow-wrap: anywhere; }
+.select-list [role="option"] { display: flex; align-items: center; min-block-size: var(--field-height); padding-inline: var(--space-2); border-radius: var(--radius-control); cursor: pointer; overflow-wrap: anywhere; }
 .select-list [role="option"].active { background: var(--hover); }
 .select-list [role="option"][aria-selected="true"] { font-weight: var(--weight-semibold); }
 /* with script, a file field is a button and the name of the chosen file */
@@ -161,10 +163,10 @@ input[type="number"] { appearance: textfield; }
 input[type="number"]::-webkit-inner-spin-button, input[type="number"]::-webkit-outer-spin-button { appearance: none; margin: 0; }
 /* the file field keeps the browser's behaviour and takes the page's look */
 input[type="file"] { inline-size: 100%; min-inline-size: 0; font: inherit; padding: 0; border: 0; background: none; color: var(--muted); cursor: pointer; }
-input[type="file"]::file-selector-button { margin-inline-end: var(--space-2); min-block-size: var(--control-height); padding: var(--space-1) var(--space-3); border: 1px solid var(--border-control); border-radius: var(--radius-control); background: transparent; color: var(--ink); font: inherit; font-size: var(--text-ui); font-weight: var(--weight-semibold); cursor: pointer; transition: background-color var(--motion-fast) var(--ease-out); }
+input[type="file"]::file-selector-button { margin-inline-end: var(--space-2); min-block-size: var(--field-height); padding: var(--space-1) var(--space-3); border: 1px solid var(--border-control); border-radius: var(--radius-control); background: transparent; color: var(--ink); font: inherit; font-size: var(--text-ui); font-weight: var(--weight-semibold); cursor: pointer; transition: background-color var(--motion-fast) var(--ease-out); }
 @media (hover: hover) { input[type="file"]::file-selector-button:hover { background: var(--hover); } }
 input[type="file"][aria-invalid="true"]::file-selector-button { border-color: var(--status-danger); }
-#custom_css { font-family: var(--font-mono); }
+#custom_css, #http_headers, #webhook_body, #badge-code { font-family: var(--font-mono); }
 :is(input, select, textarea, .select-button)[aria-invalid="true"],
 :is(input, select, textarea):user-invalid {
   --focus-color: var(--status-danger);

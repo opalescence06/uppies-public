@@ -48,8 +48,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  inline-size: var(--control-height);
-  block-size: var(--control-height);
+  inline-size: var(--field-height);
+  block-size: var(--field-height);
   border: 0;
   border-radius: var(--radius-control);
   background: none;

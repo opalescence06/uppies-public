@@ -78,7 +78,14 @@ a.component-name { display: inline-flex; align-items: center; min-inline-size: v
 /* the swatch that stands for "the colour of the state": half up, half down */
 .swatch-state { background: linear-gradient(90deg, var(--status-success) 50%, var(--status-danger) 50%); }
 .badge88-large { inline-size: 176px; block-size: 62px; }
-.has-script form[data-autosubmit] .savebar { display: none; }
+.badge-code-head { display: flex; align-items: center; gap: var(--space-3); }
+.badge-code-head .button { flex: none; }
+@media (max-width: 520px) {
+  #badge-code { min-block-size: calc(6lh + var(--space-5)); }
+  [data-badge-builder] .swatches { gap: var(--space-1); }
+  [data-badge-builder] .swatch { inline-size: clamp(var(--target-min), 7.5vw, var(--control-height-sm)); block-size: auto; aspect-ratio: 1; }
+}
+[data-copy-badge][hidden], .has-script [data-badge-builder]:not([data-retry]) .savebar { display: none; }
 .badge-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--space-2); }
 .spark { display: block; inline-size: 100%; block-size: var(--space-6); overflow: visible; }
 .spark-baseline { stroke: var(--muted); stroke-width: 1; vector-effect: non-scaling-stroke; }

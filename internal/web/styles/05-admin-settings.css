@@ -4,11 +4,11 @@
 body.admin { --row-padding: var(--space-3) var(--space-4); }
 .settings { inline-size: 100%; }
 /* tabs: one rule under the bar, and the open tab carries it in ink */
-.tabs { display: flex; flex-wrap: wrap; gap: var(--space-4); margin-block: var(--space-4) var(--space-2); border-block-end: 1px solid var(--border); }
-.tabs a { display: inline-flex; align-items: center; min-block-size: calc(var(--control-height) + var(--space-1)); margin-block-end: -1px; border-block-end: 2px solid transparent; color: var(--muted); font-weight: var(--weight-semibold); text-decoration: none; }
+.tabs { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); margin-block: var(--space-4) var(--space-2); border-block-end: 1px solid var(--border); }
+.tabs a { display: inline-flex; align-items: center; min-block-size: var(--field-height); margin-block-end: -1px; border-block-end: 2px solid transparent; color: var(--muted); font-weight: var(--weight-semibold); text-decoration: none; }
 @media (hover: hover) { .tabs a:hover { color: var(--ink); border-block-end-color: var(--border-strong); } }
 .tabs a[aria-current] { color: var(--ink); border-block-end-color: var(--ink); }
-.pane[hidden] { display: none; }
+.has-script:not(.panes-ready) .pane, .pane[hidden] { display: none; }
 /* a form row for another monitor kind (admin.js) */
 .srow[data-kinds][hidden] { display: none; }
 .pane > .group-title:first-child { margin-block-start: var(--space-4); }
@@ -47,7 +47,7 @@ label.srow { cursor: pointer; }
    margins make it take one line of text in the layout, so the heading keeps
    its own height and stays at the top. the button still draws and clicks at
    full size. */
-.update-head > .update-edit { align-self: center; margin-block: calc((1lh - var(--control-height)) / 2); margin-inline-start: auto; }
+.update-head > .update-edit { align-self: center; margin-block: calc((1lh - var(--field-height)) / 2); margin-inline-start: auto; }
 /* the list of all monitors is arranged by dragging: a row inside or between
    categories, a category by its name. a category with no rows shows its note. */
 [data-order] [data-drag="row"] { cursor: grab; }
@@ -106,17 +106,17 @@ tbody:has(> [data-drag]) > .empty-row { display: none; }
 
 /* radio buttons drawn as one segmented control */
 .segmented { display: inline-flex; flex-wrap: wrap; padding: var(--space-0-5); border: 1px solid var(--border-control); border-radius: var(--radius-control); background: var(--surface); }
-.segmented label { position: relative; font-weight: var(--weight-regular); cursor: pointer; }
+.segmented label { position: relative; flex: 1 0 auto; color: var(--muted); font-weight: var(--weight-semibold); cursor: pointer; }
 .segmented input, .swatch input { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; opacity: 0; margin: 0; cursor: pointer; }
-.segmented span { display: inline-flex; align-items: center; min-block-size: var(--control-height-sm); padding-inline: var(--space-2); border-radius: var(--radius-inner); }
-.segmented input:checked + span { background: var(--background); box-shadow: 0 0 0 1px var(--border-strong); font-weight: var(--weight-semibold); }
+.segmented span { display: flex; justify-content: center; align-items: center; min-block-size: calc(var(--field-height) - 2 * var(--space-0-5) - 2px); padding-inline: var(--space-2); border-radius: var(--radius-inner); }
+.segmented input:checked + span { background: var(--background); box-shadow: 0 0 0 1px var(--border-strong); color: var(--ink); }
 .segmented input:focus-visible + span { outline: var(--focus-width) solid var(--focus-color); outline-offset: var(--focus-offset); }
 
 /* radio buttons drawn as colour swatches. the colours match what the status page will use. */
 .swatches { display: flex; flex-wrap: wrap; gap: var(--space-1-5); }
 .swatch { position: relative; display: inline-flex; align-items: center; justify-content: center; inline-size: var(--control-height-sm); block-size: var(--control-height-sm); border-radius: var(--radius-round); background: light-dark(oklch(0.45 0.075 var(--hue)), oklch(0.8 0.075 var(--hue))); cursor: pointer; }
 .swatch:has(input:checked) { outline: var(--focus-width) solid var(--ink); outline-offset: var(--focus-offset); }
-.swatch:has(input:focus-visible) { outline-color: var(--focus-color); }
+.swatch:has(input:focus-visible) { outline: var(--focus-width) solid var(--focus-color); outline-offset: var(--focus-offset); }
 /* a custom hue has no class of its own, so its colour is drawn by an svg circle */
 .swatch-custom { background: none; }
 .swatch-custom svg { inline-size: 100%; block-size: 100%; }
