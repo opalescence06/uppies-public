@@ -24,6 +24,13 @@
 @media (hover: hover) { .button.quiet:hover { background: var(--hover); color: var(--ink); opacity: 1; } }
 .button.danger { background: var(--status-danger); border-color: var(--status-danger); color: var(--background); }
 
+:root { --field-height: max(var(--control-height), calc(var(--space-6) + var(--space-1))); }
+:is(.editor-add, .table-filters, .datetime-time) > .button {
+  block-size: auto;
+  min-block-size: var(--field-height);
+  border-radius: var(--space-2);
+}
+
 .form { display: grid; gap: var(--space-4); }
 .form.narrow { max-inline-size: 420px; }
 .field { display: grid; gap: var(--space-1); }
@@ -31,7 +38,7 @@ label, legend { font-size: var(--text-ui); font-weight: var(--weight-semibold); 
 input:not([type="checkbox"], [type="radio"], [type="file"]), select, textarea, .select-button {
   inline-size: 100%;
   min-inline-size: 0;
-  min-block-size: max(var(--control-height), calc(var(--space-6) + var(--space-1)));
+  min-block-size: var(--field-height);
   padding: var(--space-1-5) var(--space-3);
   border: 1px solid var(--border-control);
   border-radius: var(--space-2);
