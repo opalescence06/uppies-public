@@ -33,6 +33,7 @@
 | Page speed scores | ⬜ |
 | Broken-link crawling | ⬜ |
 | CPU, memory and disk usage | ⬜ |
+| Docker and Podman container monitoring | ⬜ |
 
 ## Out of scope
 
