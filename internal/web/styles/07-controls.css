@@ -112,6 +112,8 @@ input[type="file"].file-native { position: absolute; inline-size: 1px; min-block
 .file .button { cursor: pointer; }
 .file-name { color: var(--muted); font-size: var(--text-ui); overflow-wrap: anywhere; }
 .file-chosen .file-name { color: var(--ink); }
+.srow-control:has(> button[name^="remove_"]) { flex-wrap: wrap; }
+.srow-control:has(> button[name^="remove_"]) .file:not(.file-chosen) .file-name { display: none; }
 /* with script, a date and time field is a button and a panel with a month in it */
 .datetime { position: relative; display: grid; }
 .datetime-button[aria-expanded="true"] .icon { rotate: none; }
