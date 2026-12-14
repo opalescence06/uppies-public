@@ -83,7 +83,6 @@ select {
 .select-list [role="option"] { position: relative; display: flex; align-items: center; min-block-size: var(--field-height); padding-inline: var(--space-3) var(--space-6); border-radius: var(--radius-control); cursor: pointer; overflow-wrap: anywhere; }
 .select-list [role="option"].active {
   background: color-mix(in oklab, var(--accent) 20%, var(--elevated));
-  box-shadow: inset var(--space-0-5) 0 var(--accent);
 }
 @media (hover: hover) {
   .select-list [role="option"]:hover { background: color-mix(in oklab, var(--ink) 14%, var(--elevated)); }
