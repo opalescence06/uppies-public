@@ -84,6 +84,7 @@ select {
 .select-list [role="option"].active {
   background: color-mix(in oklab, var(--accent) 20%, var(--elevated));
 }
+.select:has(> .user-role-select) .select-list [role="option"].active { box-shadow: none; }
 @media (hover: hover) {
   .select-list [role="option"]:hover { background: color-mix(in oklab, var(--ink) 14%, var(--elevated)); }
 }

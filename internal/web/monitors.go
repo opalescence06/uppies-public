@@ -50,6 +50,28 @@ type monitorFormPage struct {
 	Badge badgeBuilder
 }
 
+// monitorView is the restricted projection of a monitor shown to viewers.
+// Keep configuration, credentials, raw errors and other editor-only fields out.
+type monitorView struct {
+	Name string
+}
+
+type monitorViewProject struct {
+	ID   int64
+	Name string
+}
+
+// monitorViewPage is the restricted data shown to viewers.
+type monitorViewPage struct {
+	Chrome   chrome
+	Monitor  monitorView
+	Pages    []monitorViewProject
+	State    string
+	Word     string
+	Detail   monitorDetail
+	Lookback int
+}
+
 // badgeBuilder holds the choices of the badge form and the address they give.
 type badgeBuilder struct {
 	Kinds    []string
@@ -311,6 +333,41 @@ func (s *Server) handleEditMonitorForm(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.renderMonitorForm(w, r, http.StatusOK, page)
+}
+
+// handleMonitorAccess gives viewers a status-only monitor detail, while
+// administrators and editors keep the full monitor editor.
+func (s *Server) handleMonitorAccess(w http.ResponseWriter, r *http.Request) {
+	account, ok := requestAccount(r)
+	if !ok {
+		s.fail(w, r, store.ErrNotFound)
+		return
+	}
+	if account.user.Role != store.RoleViewer {
+		s.handleEditMonitorForm(w, r)
+		return
+	}
+	monitor, err := s.pathMonitor(r)
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	overview := monitorFormPage{Chrome: s.adminChrome(r, "monitor"), Monitor: monitor}
+	if err := s.monitorOverview(r, &overview); err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	page := monitorViewPage{
+		Chrome:  overview.Chrome,
+		Monitor: monitorView{Name: overview.Monitor.Name},
+		State:   overview.State, Word: overview.Word, Detail: overview.Detail,
+		Lookback: overview.Lookback,
+	}
+	for _, project := range overview.Pages {
+		page.Pages = append(page.Pages, monitorViewProject{ID: project.ID, Name: project.Name})
+	}
+	w.Header().Set("Cache-Control", "no-store")
+	s.render(w, r, http.StatusOK, "monitor_view.html", page)
 }
 
 func (s *Server) handleUpdateMonitor(w http.ResponseWriter, r *http.Request) {

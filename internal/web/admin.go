@@ -73,9 +73,30 @@ type dashboardPage struct {
 // itself still renders.
 func (s *Server) adminChrome(r *http.Request, title string) chrome {
 	sections := map[string]string{
-		"/admin": "overview", "/admin/monitors": "monitors", "/admin/alerts": "alerts", "/admin/projects": "projects", "/admin/appearance": "appearance", "/admin/instance": "instance", "/admin/users": "users",
+		"/overview": "overview", "/admin/monitors": "monitors", "/admin/alerts": "alerts", "/admin/projects": "projects", "/admin/appearance": "appearance", "/admin/instance": "instance", "/admin/users": "users", "/admin/profile": "profile",
 	}
 	c := chrome{Title: title, Admin: true, Nav: nav{Section: sections[r.URL.Path]}, Favicon: s.faviconAddress(r.Context())}
+	if strings.HasPrefix(r.URL.Path, "/admin/projects/") {
+		c.Nav.Section = "projects"
+	}
+	if strings.HasPrefix(r.URL.Path, "/admin/profile") ||
+		strings.HasPrefix(r.URL.Path, "/editor/profile") ||
+		strings.HasPrefix(r.URL.Path, "/viewer/profile") {
+		c.Nav.Section = "profile"
+	}
+	if account, ok := requestAccount(r); ok {
+		c.Role = account.user.Role
+	} else if userID, _, ok, err := s.sessionUser(r); err != nil {
+		s.log.Error("load signed-in user for navigation", "path", r.URL.Path, "error", err)
+	} else if ok {
+		if user, err := s.store.UserByID(r.Context(), userID); err != nil {
+			s.log.Error("load role for navigation", "path", r.URL.Path, "error", err)
+		} else {
+			c.Role = user.Role
+		}
+	}
+	c.RolePrefix = profilePrefix(c.Role)
+	c.ProfilePath = c.RolePrefix + "/profile"
 	instance, err := s.store.Instance(r.Context())
 	if err != nil {
 		s.log.Error("load instance settings", "path", r.URL.Path, "error", err)
@@ -157,6 +178,10 @@ func (s *Server) pagesByMonitor(ctx context.Context) (map[int64][]store.Project,
 	return pages, nil
 }
 
+func (c chrome) CanViewMonitorDetails() bool {
+	return c.Role == store.RoleAdmin || c.Role == store.RoleEditor
+}
+
 func monitorRows(monitors []store.Monitor) []monitorRow {
 	rows := make([]monitorRow, 0, len(monitors))
 	for _, m := range monitors {
@@ -219,6 +244,7 @@ func (s *Server) dashboard(r *http.Request) (dashboardPage, error) {
 		}
 	}
 	listed := make(map[int64]bool)
+	showDetails := page.Chrome.CanViewMonitorDetails()
 	for _, row := range monitorRows(monitors) {
 		switch {
 		case row.Paused:
@@ -226,13 +252,15 @@ func (s *Server) dashboard(r *http.Request) (dashboardPage, error) {
 		case row.State == stateDown:
 			page.Down++
 			item := attentionItem{
-				State: stateDown, Text: row.Name + " is down", Note: row.LastError,
+				State: stateDown, Text: row.Name + " is down",
 				Href: fmt.Sprintf("/admin/monitors/%d", row.ID),
 			}
 			if draftID, drafted := draftOf[row.ID]; drafted {
 				listed[draftID] = true
 				item.Note = "unpublished incident draft"
 				item.Href = fmt.Sprintf("/admin/incidents/%d", draftID)
+			} else if showDetails {
+				item.Note = row.LastError
 			}
 			page.Attention = append(page.Attention, item)
 		case row.State == stateOK:
@@ -610,7 +638,11 @@ func (s *Server) projectPage(r *http.Request) (projectPage, error) {
 		events = events[:timelinePageSize]
 		page.OlderID = events[timelinePageSize-1].ID
 	}
+	showDetails := page.Chrome.CanViewMonitorDetails()
 	for _, e := range events {
+		if e.MonitorID.Valid && !showDetails {
+			e.Detail = ""
+		}
 		page.Events = append(page.Events, eventRow{Event: e, Word: eventWords[e.Kind]})
 	}
 	return page, nil

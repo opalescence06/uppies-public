@@ -20,44 +20,62 @@ const (
 	sessionLifetime = 30 * 24 * time.Hour
 	minPasswordLen  = 10
 
-	maxLoginFailures   = 5
-	loginFailureWindow = 5 * time.Minute
+	maxLoginFailures         = 5
+	loginAttemptWindow       = 5 * time.Minute
+	maxOIDCStarts            = 10
+	maxPasswordResetAttempts = 5
 	// maxTrackedClients bounds the limiter's memory. Past it, old entries are dropped.
 	maxTrackedClients = 10_000
 )
 
-// loginLimiter slows password guessing: after maxLoginFailures failed
-// sign-ins from one address, that address waits out the window.
-type loginLimiter struct {
+// attemptLimiter bounds authentication attempts from one client address.
+type attemptLimiter struct {
 	mu       sync.Mutex
-	failures map[string][]time.Time
+	attempts map[string][]time.Time
+	limit    int
 }
 
-func newLoginLimiter() *loginLimiter {
-	return &loginLimiter{failures: make(map[string][]time.Time)}
+func newAttemptLimiter(limit int) *attemptLimiter {
+	return &attemptLimiter{attempts: make(map[string][]time.Time), limit: limit}
 }
 
 // blocked reports whether client has used up its attempts.
-func (l *loginLimiter) blocked(client string, now time.Time) bool {
+func (l *attemptLimiter) blocked(client string, now time.Time) bool {
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	return len(l.recent(client, now)) >= maxLoginFailures
+	return len(l.recent(client, now)) >= l.limit
 }
 
-func (l *loginLimiter) recordFailure(client string, now time.Time) {
+func (l *attemptLimiter) recordAttempt(client string, now time.Time) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	if len(l.failures) >= maxTrackedClients {
-		clear(l.failures)
+	if len(l.attempts) >= maxTrackedClients {
+		clear(l.attempts)
 	}
-	l.failures[client] = append(l.recent(client, now), now)
+	l.attempts[client] = append(l.recent(client, now), now)
 }
 
-// recent returns client's failures inside the window. The caller holds mu.
-func (l *loginLimiter) recent(client string, now time.Time) []time.Time {
+// allowAttempt atomically records one attempt unless the client reached its limit.
+func (l *attemptLimiter) allowAttempt(client string, now time.Time) bool {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	recent := l.recent(client, now)
+	if len(recent) >= l.limit {
+		l.attempts[client] = recent
+		return false
+	}
+	if _, exists := l.attempts[client]; !exists && len(l.attempts) >= maxTrackedClients {
+		clear(l.attempts)
+	}
+	l.attempts[client] = append(recent, now)
+	return true
+}
+
+// recent returns client's attempts inside the window. The caller holds mu.
+func (l *attemptLimiter) recent(client string, now time.Time) []time.Time {
 	var kept []time.Time
-	for _, at := range l.failures[client] {
-		if now.Sub(at) < loginFailureWindow {
+	for _, at := range l.attempts[client] {
+		if now.Sub(at) < loginAttemptWindow {
 			kept = append(kept, at)
 		}
 	}
@@ -77,6 +95,18 @@ func hashToken(token string) string {
 	return hex.EncodeToString(sum[:])
 }
 
+type authenticatedAccountKey struct{}
+
+type authenticatedAccount struct {
+	user      store.User
+	tokenHash string
+}
+
+func requestAccount(r *http.Request) (authenticatedAccount, bool) {
+	account, ok := r.Context().Value(authenticatedAccountKey{}).(authenticatedAccount)
+	return account, ok
+}
+
 // signedIn reports whether the request carries a live session.
 func (s *Server) signedIn(r *http.Request) (bool, error) {
 	_, _, ok, err := s.sessionUser(r)
@@ -86,6 +116,9 @@ func (s *Server) signedIn(r *http.Request) (bool, error) {
 // sessionUser returns the account behind the request's session and the hash
 // of its session token. ok is false when there is no live session.
 func (s *Server) sessionUser(r *http.Request) (userID int64, tokenHash string, ok bool, err error) {
+	if account, ok := requestAccount(r); ok {
+		return account.user.ID, account.tokenHash, true, nil
+	}
 	cookie, err := r.Cookie(sessionCookie)
 	if err != nil {
 		return 0, "", false, nil
@@ -98,20 +131,56 @@ func (s *Server) sessionUser(r *http.Request) (userID int64, tokenHash string, o
 	return userID, tokenHash, err == nil, err
 }
 
-// requireAdmin lets signed-in requests through and sends the rest to sign in.
-func (s *Server) requireAdmin(next http.HandlerFunc) http.Handler {
+// requireRoles admits signed-in users with one of the listed roles.
+func (s *Server) requireRoles(next http.HandlerFunc, roles ...string) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		ok, err := s.signedIn(r)
+		cookie, err := r.Cookie(sessionCookie)
+		if err != nil {
+			http.Redirect(w, r, "/admin/login", http.StatusSeeOther)
+			return
+		}
+		tokenHash := hashToken(cookie.Value)
+		user, err := s.store.SessionAccount(r.Context(), tokenHash, s.now().UnixMilli())
+		if errors.Is(err, store.ErrNotFound) {
+			http.Redirect(w, r, "/admin/login", http.StatusSeeOther)
+			return
+		}
 		if err != nil {
 			s.fail(w, r, err)
 			return
 		}
-		if !ok {
-			http.Redirect(w, r, "/admin/login", http.StatusSeeOther)
-			return
+		r = r.WithContext(context.WithValue(r.Context(), authenticatedAccountKey{}, authenticatedAccount{
+			user: user, tokenHash: tokenHash,
+		}))
+		for _, role := range roles {
+			if user.Role == role {
+				next(w, r)
+				return
+			}
 		}
-		next(w, r)
+		w.Header().Set("Cache-Control", "no-store")
+		s.render(w, r, http.StatusForbidden, "error.html", errorPage{
+			Chrome:  s.adminChrome(r, "not allowed"),
+			Heading: "you do not have access to this page.",
+			Message: "ask an administrator if you need access.",
+		})
 	})
+}
+
+func (s *Server) requireAdmin(next http.HandlerFunc) http.Handler {
+	return s.requireRoles(next, store.RoleAdmin)
+}
+
+func (s *Server) requireSignedIn(next http.HandlerFunc) http.Handler {
+	return s.requireRoles(next, store.RoleAdmin, store.RoleEditor, store.RoleViewer)
+}
+
+func (s *Server) requireMonitorEditor(next http.HandlerFunc) http.Handler {
+	return s.requireRoles(next, store.RoleAdmin, store.RoleEditor)
+}
+
+func (s *Server) requireMonitorReader(next http.HandlerFunc) http.Handler {
+	return s.requireRoles(next, store.RoleAdmin, store.RoleEditor, store.RoleViewer)
 }
 
 func (s *Server) startSession(ctx context.Context, w http.ResponseWriter, r *http.Request, userID int64) error {
@@ -161,9 +230,11 @@ func (s *Server) signInChrome(r *http.Request, title string) chrome {
 
 // credentialsPage is the data of setup.html and login.html.
 type credentialsPage struct {
-	Chrome   chrome
-	Username string
-	Problem  string
+	Chrome      chrome
+	Username    string
+	Problem     string
+	Notice      string
+	OIDCEnabled bool
 }
 
 func (s *Server) handleSetupForm(w http.ResponseWriter, r *http.Request) {
@@ -216,7 +287,7 @@ func (s *Server) handleSetup(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
-	http.Redirect(w, r, "/admin", http.StatusSeeOther)
+	http.Redirect(w, r, "/overview", http.StatusSeeOther)
 }
 
 func (s *Server) handleLoginForm(w http.ResponseWriter, r *http.Request) {
@@ -229,7 +300,17 @@ func (s *Server) handleLoginForm(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/admin/setup", http.StatusSeeOther)
 		return
 	}
-	s.render(w, r, http.StatusOK, "login.html", credentialsPage{Chrome: s.signInChrome(r, "sign in")})
+	page := credentialsPage{Chrome: s.signInChrome(r, "sign in"), OIDCEnabled: s.oidc != nil}
+	switch r.URL.Query().Get("oidc") {
+	case "failed":
+		page.Problem = "single sign-on could not be completed. try again or use your password."
+	case "domain":
+		page.Problem = "SSO requires a configured allowed email domain and a verified address at that domain. ask an administrator for access."
+	}
+	if r.URL.Query().Get("reset") == "done" {
+		page.Notice = "your password was reset. sign in with your new password."
+	}
+	s.render(w, r, http.StatusOK, "login.html", page)
 }
 
 // decoyHash is checked when the username is unknown, so that a wrong username
@@ -242,9 +323,9 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	username := strings.TrimSpace(r.PostForm.Get("username"))
-	page := credentialsPage{Chrome: s.signInChrome(r, "sign in"), Username: username}
+	page := credentialsPage{Chrome: s.signInChrome(r, "sign in"), Username: username, OIDCEnabled: s.oidc != nil}
 	client := clientAddress(r)
-	if s.logins.blocked(client, s.now()) {
+	if s.loginAttempts.blocked(client, s.now()) {
 		page.Problem = "too many failed attempts. wait five minutes and try again."
 		w.Header().Set("Retry-After", "300")
 		s.render(w, r, http.StatusTooManyRequests, "login.html", page)
@@ -257,7 +338,8 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
-	if unknownUser {
+	passwordDisabled := hash == store.OIDCPasswordDisabledHash
+	if unknownUser || passwordDisabled {
 		hash = decoyHash
 	}
 	matches, err := verifyPassword(hash, r.PostForm.Get("password"))
@@ -265,8 +347,8 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
-	if unknownUser || !matches {
-		s.logins.recordFailure(client, s.now())
+	if unknownUser || passwordDisabled || !matches {
+		s.loginAttempts.recordAttempt(client, s.now())
 		page.Problem = "that username and password do not match."
 		s.render(w, r, http.StatusUnauthorized, "login.html", page)
 		return
@@ -275,7 +357,7 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
-	http.Redirect(w, r, "/admin", http.StatusSeeOther)
+	http.Redirect(w, r, "/overview", http.StatusSeeOther)
 }
 
 func (s *Server) handleLogout(w http.ResponseWriter, r *http.Request) {
@@ -285,6 +367,6 @@ func (s *Server) handleLogout(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	http.SetCookie(w, &http.Cookie{Name: sessionCookie, Path: "/", MaxAge: -1, HttpOnly: true, SameSite: http.SameSiteLaxMode})
+	s.expireSessionCookie(w, r)
 	http.Redirect(w, r, "/admin/login", http.StatusSeeOther)
 }

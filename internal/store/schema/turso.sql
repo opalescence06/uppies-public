@@ -1,4 +1,4 @@
--- Fresh Uppies schema, version 25.
+-- Fresh Uppies schema, version 27.
 create table if not exists projects (
 	id integer primary key,
 	slug text not null unique check (length(slug) between 1 and 64),
@@ -156,6 +156,10 @@ create index if not exists events_incident on events(incident_id);
 create table if not exists users (
 	id integer primary key,
 	username text not null unique check (length(username) between 1 and 64),
+	email text not null default '' check (length(email) <= 320),
+	role text not null default 'admin' check (role in ('admin', 'editor', 'viewer')),
+	theme text not null default 'auto' check (theme in ('auto', 'light', 'dark')),
+	accent_hue integer not null default 200 check (accent_hue between 0 and 360),
 	password_hash text not null,
 	created_at_ms integer not null
 ) strict;
@@ -167,6 +171,36 @@ create table if not exists sessions (
 ) strict;
 
 create index if not exists sessions_user on sessions(user_id);
+
+create table if not exists password_resets (
+	token_hash text not null primary key check (length(token_hash) = 64),
+	user_id integer not null references users(id) on delete cascade,
+	expires_at_ms integer not null
+) strict;
+
+create index if not exists password_resets_user on password_resets(user_id);
+
+create table if not exists oidc_identities (
+	identity_hash text not null primary key check (length(identity_hash) = 64),
+	issuer_hash text not null check (length(issuer_hash) = 64),
+	issuer text not null check (length(issuer) between 1 and 2048),
+	subject text not null check (length(subject) between 1 and 255),
+	user_id integer not null references users(id) on delete cascade,
+	email text not null default '' check (length(email) <= 320),
+	linked_at_ms integer not null,
+	unique (user_id, issuer_hash)
+) strict;
+
+create table if not exists oidc_transactions (
+	state_hash text not null primary key check (length(state_hash) = 64),
+	nonce text not null check (length(nonce) between 1 and 128),
+	verifier text not null check (length(verifier) between 43 and 128),
+	user_id integer references users(id) on delete cascade,
+	return_to text not null check (length(return_to) between 1 and 2048),
+	expires_at_ms integer not null
+) strict;
+
+create index if not exists oidc_transactions_expires on oidc_transactions(expires_at_ms);
 
 create table if not exists project_images (
 	id integer primary key,

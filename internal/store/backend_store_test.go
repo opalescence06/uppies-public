@@ -61,6 +61,17 @@ func TestDatabaseBackendWorkflow(t *testing.T) {
 			if !created {
 				t.Fatal("first admin was not created")
 			}
+			account, err := s.UserByID(ctx, 1)
+			check(err)
+			if account.Theme != "auto" || account.AccentHue != 200 {
+				t.Fatalf("new account appearance = %+v, want auto with hue 200", account)
+			}
+			check(s.UpdateUserAppearance(ctx, account.ID, "dark", 25))
+			account, err = s.UserByID(ctx, account.ID)
+			check(err)
+			if account.Theme != "dark" || account.AccentHue != 25 {
+				t.Fatalf("saved account appearance = %+v, want dark with hue 25", account)
+			}
 			created, err = s.CreateFirstUser(ctx, "other", "test hash", now)
 			check(err)
 			if created {
@@ -73,6 +84,33 @@ func TestDatabaseBackendWorkflow(t *testing.T) {
 			check(err)
 			if sessionUser != user {
 				t.Fatalf("session owner = %d, want %d", sessionUser, user)
+			}
+			sessionAccount, err := s.SessionAccount(ctx, "test session", now)
+			check(err)
+			if sessionAccount.ID != user || sessionAccount.Role != RoleAdmin {
+				t.Fatalf("session account = %+v, want admin %d", sessionAccount, user)
+			}
+			check(s.LinkOIDCIdentity(ctx, user, "https://issuer.example.test", "subject-1", "", now))
+			oidcUser, err := s.OIDCUser(ctx, "https://issuer.example.test", "subject-1")
+			check(err)
+			if oidcUser != user {
+				t.Fatalf("OIDC identity owner = %d, want %d", oidcUser, user)
+			}
+			ssoUser, err := s.CreateOIDCUser(ctx, "sso@example.test",
+				"https://issuer.example.test", "subject-sso", now)
+			check(err)
+			if ssoUser == user {
+				t.Fatal("new OIDC identity was merged with a local-password account")
+			}
+			if hash, err := s.PasswordHashByID(ctx, ssoUser); err != nil || hash != OIDCPasswordDisabledHash {
+				t.Fatalf("OIDC-only password marker: hash=%q err=%v", hash, err)
+			}
+			check(s.SaveOIDCTransaction(ctx, strings.Repeat("b", 64), OIDCTransaction{
+				Nonce: "nonce", Verifier: strings.Repeat("v", 43), UserID: user,
+				ReturnTo: "/admin", ExpiresAt: now + 60_000,
+			}, now))
+			if _, err := s.ConsumeOIDCTransaction(ctx, strings.Repeat("b", 64), now); err != nil {
+				t.Fatalf("consume OIDC transaction: %v", err)
 			}
 			const permission = "monitors:read"
 			digest := strings.Repeat("a", 64)
