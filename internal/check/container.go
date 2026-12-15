@@ -1,6 +1,7 @@
 package check
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -12,6 +13,8 @@ import (
 	"os"
 	"regexp"
 	"strings"
+	"sync"
+	"time"
 )
 
 var containerPattern = regexp.MustCompile(`^([a-z][a-z0-9_]*)/([a-zA-Z0-9][a-zA-Z0-9_.-]*)$`)
@@ -60,6 +63,39 @@ func containerTarget(target string) (endpoint, socket string, err error) {
 	return origin + "/v1.44/containers/" + parts[2] + "/json", socket, nil
 }
 
+// All Unix requests use http://localhost, so sharing a transport across
+// sockets could send a check to the wrong engine. Only operator-configured
+// paths get entries. The empty key uses HTTP's own per-origin pooling.
+var (
+	containerTransportMu sync.Mutex
+	containerTransports  = make(map[string]*http.Transport)
+)
+
+func containerTransport(socket string) *http.Transport {
+	containerTransportMu.Lock()
+	defer containerTransportMu.Unlock()
+	if transport := containerTransports[socket]; transport != nil {
+		return transport
+	}
+	// Dials can outlive a request. Bound them without cutting short a
+	// monitor's own timeout (up to 60s). Leave Proxy nil for direct access.
+	dialer := &net.Dialer{Timeout: 90 * time.Second}
+	transport := &http.Transport{
+		DialContext:         dialer.DialContext,
+		TLSHandshakeTimeout: 90 * time.Second,
+		IdleConnTimeout:     90 * time.Second,
+	}
+	if socket != "" {
+		transport.DialContext = func(ctx context.Context, _, _ string) (net.Conn, error) {
+			return dialer.DialContext(ctx, "unix", socket)
+		}
+	}
+	containerTransports[socket] = transport
+	return transport
+}
+
+var inspectBuffers = sync.Pool{New: func() any { return new(bytes.Buffer) }}
+
 func checkContainer(ctx context.Context, target string) error {
 	endpoint, socket, err := containerTarget(target)
 	if err != nil {
@@ -69,14 +105,8 @@ func checkContainer(ctx context.Context, target string) error {
 	if err != nil {
 		return errors.New("invalid container endpoint")
 	}
-	// RoundTrip sends just the inspect request, without redirects or environment proxies.
-	transport := &http.Transport{DisableKeepAlives: true}
-	if socket != "" {
-		transport.DialContext = func(ctx context.Context, _, _ string) (net.Conn, error) {
-			return (&net.Dialer{}).DialContext(ctx, "unix", socket)
-		}
-	}
-	resp, err := transport.RoundTrip(req)
+	// RoundTrip never follows redirects from the engine.
+	resp, err := containerTransport(socket).RoundTrip(req)
 	if err != nil {
 		if ctx.Err() != nil {
 			return ctx.Err()
@@ -100,11 +130,20 @@ func checkContainer(ctx context.Context, target string) error {
 		}
 	}
 	const limit = 4 << 20
-	body, err := io.ReadAll(io.LimitReader(resp.Body, limit+1))
+	body := inspectBuffers.Get().(*bytes.Buffer)
+	defer func() {
+		// Clear private data before reuse and discard unusually large buffers.
+		if body.Cap() <= 256<<10 {
+			clear(body.Bytes())
+			body.Reset()
+			inspectBuffers.Put(body)
+		}
+	}()
+	_, err = body.ReadFrom(io.LimitReader(resp.Body, limit+1))
 	if ctx.Err() != nil {
 		return ctx.Err()
 	}
-	if err != nil || len(body) > limit || json.Unmarshal(body, &inspect) != nil || inspect.State.Status == "" {
+	if err != nil || body.Len() > limit || json.Unmarshal(body.Bytes(), &inspect) != nil || inspect.State.Status == "" {
 		return errors.New("invalid container inspection response")
 	}
 	state := inspect.State

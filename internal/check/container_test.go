@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 )
@@ -122,6 +123,65 @@ func TestContainerTarget(t *testing.T) {
 		err := ValidateTarget(KindContainer, "local/web")
 		if err == nil || strings.Contains(err.Error(), "private") {
 			t.Errorf("invalid endpoint %q: %v", host, err)
+		}
+	}
+}
+
+func TestContainerReusesConnectionsButRefreshesState(t *testing.T) {
+	var connections, requests atomic.Int64
+	engine := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if requests.Add(1) == 1 {
+			_, _ = io.WriteString(w, `{"State":{"Status":"running","Running":true}}`)
+			return
+		}
+		_, _ = io.WriteString(w, `{"State":{"Status":"exited","Running":false}}`)
+	}))
+	engine.Config.ConnState = func(_ net.Conn, state http.ConnState) {
+		if state == http.StateNew {
+			connections.Add(1)
+		}
+	}
+	engine.Start()
+	defer engine.Close()
+	t.Setenv("UPPIES_CONTAINER_HOST_REMOTE", engine.URL)
+	for _, want := range []string{"", "container is not running"} {
+		got := Run(t.Context(), KindContainer, "remote/web", HTTPOptions{}, time.Second)
+		if got.Error != want || got.OK != (want == "") {
+			t.Fatalf("got %+v, want error %q", got, want)
+		}
+	}
+	if requests.Load() != 2 || connections.Load() != 1 {
+		t.Fatalf("got %d requests on %d connections, want 2 on 1", requests.Load(), connections.Load())
+	}
+}
+
+func TestContainerUnixSocketsStaySeparate(t *testing.T) {
+	dir := t.TempDir()
+	for _, host := range []string{"A", "B"} {
+		socket := filepath.Join(dir, host)
+		listener, err := net.Listen("unix", socket)
+		if err != nil {
+			t.Fatal(err)
+		}
+		engine := &http.Server{Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if host == "B" {
+				w.WriteHeader(http.StatusNotFound)
+				return
+			}
+			_, _ = io.WriteString(w, `{"State":{"Status":"running","Running":true}}`)
+		})}
+		go engine.Serve(listener)
+		defer engine.Close()
+		t.Setenv("UPPIES_CONTAINER_HOST_"+host, "unix://"+socket)
+	}
+	for _, tc := range []struct{ target, want string }{
+		{"a/app", ""},
+		{"b/app", "container not found"},
+		{"a/app", ""},
+	} {
+		got := Run(t.Context(), KindContainer, tc.target, HTTPOptions{}, time.Second)
+		if got.Error != tc.want || got.OK != (tc.want == "") {
+			t.Fatalf("%s: got %+v, want error %q", tc.target, got, tc.want)
 		}
 	}
 }
