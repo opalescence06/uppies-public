@@ -15,12 +15,13 @@ timeline view and public status pages for several projects from one install.
 go build ./... && go vet ./... && go test -race ./...
 ```
 
-Last run: 2026-12-05, build, vet and race tests passed for schema 38.
+Last run: 2026-12-15, build, vet and race tests passed for schema 39.
 
 ## Done and verified
 
 Each line names how it was verified.
 
+- Schema 39 adds Docker and Podman monitors (issue 56). Operators configure engine aliases so monitor writers cannot select arbitrary sockets or URLs. Unix and TCP fixture tests cover inspection, health, timeouts and redaction. Form and API tests passed. SQLite and Turso SQLite upgrades from version 38 preserved all 15 demo monitors and 3,757 checks in each database.
 - Schema 38 adds group monitors (issue 8). A group combines the confirmed states of its members, and a monitor can belong to several groups. With the `any` rule the group is down when any counted member is down, and with `all` only when every counted member is down. Paused members and members still unknown are not counted, and a group with no counted member records nothing. The check's latency is the slowest up member's last latency, and its error names the down members. Groups cannot contain groups, and changing a group to another kind clears its members. The form has a members list and a "group is down when" select, and the API has `member_ids` and `group_rule`. Verified by engine tests for each rule and the error text, form and API tests, each new rule seen failing when broken, the backend workflow on fresh SQLite, Turso SQLite, PostgreSQL 18, MariaDB 11.4 and TursoPG, and a populated schema 37 to 38 upgrade of the demo data on all five, which kept 15 monitors and every check and then saved a new group with members.
 - Schema 37 lets an https HTTP monitor validate its certificate with DANE (issue 22). With the "validate with dane" switch or the API's `dane` field on, the check asks the first nameserver in `/etc/resolv.conf` for the `_<port>._tcp.<host>` TLSA records and trusts them only when the answer has the AD flag. A certificate passes only by matching a record under the RFC 7671 rules, even when no public CA signed it. The check still records the certificate's expiry. DANE refuses http:// targets, other kinds and ignoring TLS errors, and a kind change clears it. Verified by check tests against a fake DNS server and a TLS server with a test CA, form and API tests, each new branch seen failing when broken, the backend workflow on fresh SQLite, Turso SQLite, PostgreSQL 18, MariaDB 11.4 and TursoPG, and a populated schema 36 to 37 upgrade of the demo data on all five.
 - Pull requests and pushes to `main` run `go build ./... && go vet ./... && go test -race ./...` in `.github/workflows/test.yml` (issue 23), with PostgreSQL 18 and MariaDB 11.4 service containers so `TestDatabaseBackendWorkflow` covers those backends too. TursoPG still needs a local run. Verified by actionlint 1.7.12, zizmor with no findings, pinned SHAs checked against the tags, and the workflow passing on its own pull request.
@@ -163,6 +164,8 @@ Each line names how it was verified.
 - Status page rendered and measured at 1280 and 390 CSS pixels wide in the light theme: no horizontal overflow, 90 day cells on wide screens and 30 on narrow ones. The dark theme was looked at once before the last style fixes and not measured.
 
 ## Done but not verified
+
+- Before releasing container monitors, check a running, unhealthy and stopped container on live Docker and Podman engines. The local tests used Docker-compatible HTTP fixtures.
 
 - Round 11 in a browser covered the editor, autosave on one settings field, and that the monitors and alerts pages open. Not driven in a browser: making a category, the alert channel boxes on the monitor form, moving status pages, autosave on the appearance, instance and monitor forms.
 - The editor's drag reorder has no touch support. The arrows work everywhere.
