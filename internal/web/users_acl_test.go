@@ -94,6 +94,9 @@ func TestRoleAuthorizationAndViewerReadOnlyUI(t *testing.T) {
 		t.Fatalf("monitors after editor create: got %d err=%v", len(monitors), err)
 	}
 	monitorID := monitors[0].ID
+	if err := s.store.PlaceMonitor(ctx, projectID, monitorID); err != nil {
+		t.Fatal(err)
+	}
 	monitor.Set("name", "edited monitor")
 	if response := s.post(t, editor, "/admin/monitors/"+int64Path(monitors[0].ID), monitor, nil); response.StatusCode != http.StatusSeeOther {
 		t.Fatalf("editor could not update monitor: got %d", response.StatusCode)
@@ -139,7 +142,8 @@ func TestRoleAuthorizationAndViewerReadOnlyUI(t *testing.T) {
 	}
 	status, page = s.get(t, viewer, "/admin/monitors/"+int64Path(monitorID))
 	if status != http.StatusOK || strings.Contains(page, "https://example.test") ||
-		strings.Contains(page, `action="/admin/monitors/`) || strings.Contains(page, `name="target"`) {
+		strings.Contains(page, `action="/admin/monitors/`) || strings.Contains(page, `name="target"`) ||
+		!strings.Contains(page, `shown on <a href="/admin/projects/`+int64Path(projectID)+`">Status</a>`) {
 		t.Fatalf("viewer monitor detail is not read-only or exposes monitor configuration: status=%d page=%q", status, page)
 	}
 	for _, path := range []string{
