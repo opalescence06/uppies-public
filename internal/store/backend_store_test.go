@@ -166,9 +166,13 @@ func TestDatabaseBackendWorkflow(t *testing.T) {
 				t.Fatal("the monitor did not load its custom webhook body")
 			}
 
-			for _, kind := range []string{"quic", "smtp", "postgres"} {
+			for _, kind := range []string{"quic", "smtp", "postgres", "container"} {
+				target := "127.0.0.1:443"
+				if kind == "container" {
+					target = "local/web"
+				}
 				service := Monitor{
-					Name: kind, Kind: kind, Target: "127.0.0.1:443",
+					Name: kind, Kind: kind, Target: target,
 					IntervalS: 60, TimeoutMs: 1000, RetryIntervalS: 10, RecoveryChecks: 1,
 				}
 				service.ID, err = s.CreateMonitor(ctx, service, now)

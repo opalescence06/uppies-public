@@ -33,7 +33,7 @@
 | Page speed scores | ⬜ |
 | Broken-link crawling | ⬜ |
 | CPU, memory and disk usage | ⬜ |
-| Docker and Podman container monitoring | ⬜ |
+| [Docker and Podman container monitoring](https://github.com/schmayterling/uppies/issues/56) | 🚧 |
 
 ## Out of scope
 
