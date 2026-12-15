@@ -12,6 +12,7 @@ import (
 	"testing"
 
 	"uppies/internal/alert"
+	"uppies/internal/health"
 	"uppies/internal/store"
 )
 
@@ -85,6 +86,7 @@ func TestRoleAuthorizationAndViewerReadOnlyUI(t *testing.T) {
 		"name": {"editor monitor"}, "kind": {"http"}, "target": {"https://example.test"},
 		"interval_s": {"60"}, "timeout_s": {"5"}, "retries": {"2"},
 		"retry_interval_s": {"20"}, "recovery_checks": {"2"},
+		"auto_create_incident": {store.IncidentAutomationOff},
 	}
 	if response := s.post(t, editor, "/admin/monitors", monitor, nil); response.StatusCode != http.StatusSeeOther {
 		t.Fatalf("editor could not create monitor: got %d", response.StatusCode)
@@ -94,7 +96,8 @@ func TestRoleAuthorizationAndViewerReadOnlyUI(t *testing.T) {
 		t.Fatalf("monitors after editor create: got %d err=%v", len(monitors), err)
 	}
 	monitorID := monitors[0].ID
-	if err := s.store.PlaceMonitor(ctx, projectID, monitorID); err != nil {
+	placements := []store.Placement{{MonitorID: monitorID, Category: "web services"}}
+	if err := s.store.SetPlacements(ctx, projectID, placements); err != nil {
 		t.Fatal(err)
 	}
 	monitor.Set("name", "edited monitor")
@@ -104,6 +107,20 @@ func TestRoleAuthorizationAndViewerReadOnlyUI(t *testing.T) {
 	updated, err := s.store.Monitor(ctx, monitors[0].ID)
 	if err != nil || updated.Name != "edited monitor" {
 		t.Fatalf("monitor after editor update: %+v err=%v", updated, err)
+	}
+
+	const firstError = "dial tcp 192.0.2.1:443: connection refused"
+	const lastError = "dial tcp 192.0.2.2:443: timeout"
+	down := health.Tracker{Status: health.Down, FailingSinceMs: 1000}
+	if err := s.store.RecordCheck(ctx, store.CheckResult{
+		MonitorID: monitorID, AtMs: 1000, Error: firstError, Step: health.Step{Tracker: down, Change: health.WentDown},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.store.RecordCheck(ctx, store.CheckResult{
+		MonitorID: monitorID, AtMs: 2000, Error: lastError, Step: health.Step{Tracker: down},
+	}); err != nil {
+		t.Fatal(err)
 	}
 
 	if err := s.store.CreateUserWithRole(ctx, "viewer", "", store.RoleViewer, hashPassword("viewer-password"), 2); err != nil {
@@ -124,37 +141,58 @@ func TestRoleAuthorizationAndViewerReadOnlyUI(t *testing.T) {
 	if status, _ := s.get(t, viewer, "/editor/profile"); status != http.StatusForbidden {
 		t.Fatalf("viewer accessed editor profile path: got %d", status)
 	}
-	response, err = viewer.Get(s.server.URL + "/overview")
-	if err != nil {
-		t.Fatal(err)
+	status, overview := s.get(t, viewer, "/overview")
+	if status != http.StatusOK || !strings.Contains(overview, updated.Name+" is down") {
+		t.Fatalf("viewer dashboard missing the outage: status=%d", status)
 	}
-	if response.StatusCode != http.StatusOK {
-		t.Fatalf("viewer dashboard route: got %d, want 200", response.StatusCode)
-	}
-	if err := response.Body.Close(); err != nil {
-		t.Fatal(err)
+	if strings.Contains(overview, lastError) {
+		t.Error("viewer dashboard exposes the latest check error")
 	}
 	status, page := s.get(t, viewer, "/admin/monitors")
 	if status != http.StatusOK || strings.Contains(page, `href="/admin/monitors/new"`) ||
-		strings.Contains(page, `action="/admin/monitors/order"`) || strings.Contains(page, "https://example.test") ||
-		!strings.Contains(page, `href="/admin/monitors/`) {
+		strings.Contains(page, `action="/admin/monitors/order"`) || !strings.Contains(page, `href="/admin/monitors/`) ||
+		strings.Contains(page, updated.Target) || strings.Contains(page, lastError) {
 		t.Fatalf("viewer monitor list is not read-only: status=%d page=%q", status, page)
 	}
 	status, page = s.get(t, viewer, "/admin/monitors/"+int64Path(monitorID))
-	if status != http.StatusOK || strings.Contains(page, "https://example.test") ||
+	if status != http.StatusOK || strings.Contains(page, updated.Target) || strings.Contains(page, lastError) ||
 		strings.Contains(page, `action="/admin/monitors/`) || strings.Contains(page, `name="target"`) ||
 		!strings.Contains(page, `shown on <a href="/admin/projects/`+int64Path(projectID)+`">Status</a>`) {
 		t.Fatalf("viewer monitor detail is not read-only or exposes monitor configuration: status=%d page=%q", status, page)
 	}
 	for _, path := range []string{
-		"/admin/projects", "/admin/projects/" + int64Path(projectID), "/admin/alerts", "/admin/appearance",
+		"/admin/projects", "/admin/alerts", "/admin/appearance",
 	} {
 		if status, _ := s.get(t, viewer, path); status != http.StatusOK {
 			t.Errorf("viewer cannot read %s: got %d", path, status)
 		}
 	}
-	_, projectPage := s.get(t, viewer, "/admin/projects/"+int64Path(projectID))
-	projectBase := `/admin/projects/` + int64Path(projectID)
+	projectBase := "/admin/projects/" + int64Path(projectID)
+	status, projectPage := s.get(t, viewer, projectBase)
+	if status != http.StatusOK || !strings.Contains(projectPage, updated.Name) || !strings.Contains(projectPage, "web services") ||
+		!strings.Contains(projectPage, ">down</span>") || !strings.Contains(projectPage, "went down") {
+		t.Errorf("viewer status page is missing the monitor, category or outage: status=%d", status)
+	}
+	if strings.Contains(projectPage, updated.Target) {
+		t.Error("viewer status page exposes the monitor target")
+	}
+	if strings.Contains(projectPage, lastError) {
+		t.Error("viewer status page exposes the latest check error")
+	}
+	if strings.Contains(projectPage, firstError) {
+		t.Error("viewer timeline exposes the original check error")
+	}
+	for role, client := range map[string]*http.Client{"admin": s.admin, "editor": editor} {
+		_, overview := s.get(t, client, "/overview")
+		if !strings.Contains(overview, lastError) {
+			t.Errorf("%s dashboard is missing the latest check error", role)
+		}
+		status, detail := s.get(t, client, projectBase)
+		if status != http.StatusOK || !strings.Contains(detail, updated.Target) ||
+			!strings.Contains(detail, lastError) || !strings.Contains(detail, firstError) {
+			t.Errorf("%s status page is missing monitor details: status=%d", role, status)
+		}
+	}
 	if strings.Contains(projectPage, `action="`+projectBase+`/maintenance`) ||
 		strings.Contains(projectPage, `action="`+projectBase+`/delete"`) ||
 		strings.Contains(projectPage, `data-open-dialog="plan-maintenance"`) {
