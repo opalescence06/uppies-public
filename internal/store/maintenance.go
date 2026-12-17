@@ -188,6 +188,17 @@ func (s *Store) MaintenanceWindowsBefore(ctx context.Context, projectID, before 
 }
 
 func readMaintenanceWindows(ctx context.Context, q queries, query string, args ...any) ([]MaintenanceWindow, error) {
+	windows, err := readMaintenanceSummaries(ctx, q, query, args...)
+	if err != nil {
+		return nil, err
+	}
+	if err := loadMaintenanceScope(ctx, q, windows); err != nil {
+		return nil, err
+	}
+	return windows, nil
+}
+
+func readMaintenanceSummaries(ctx context.Context, q queries, query string, args ...any) ([]MaintenanceWindow, error) {
 	rows, err := q.QueryContext(ctx, query, args...)
 	if err != nil {
 		return nil, err
@@ -207,7 +218,10 @@ func readMaintenanceWindows(ctx context.Context, q queries, query string, args .
 	if err := errors.Join(rows.Err(), rows.Close()); err != nil {
 		return nil, err
 	}
+	return windows, nil
+}
 
+func loadMaintenanceScope(ctx context.Context, q queries, windows []MaintenanceWindow) error {
 	var scopedIDs []any
 	scoped := make(map[int64]*MaintenanceWindow)
 	for i := range windows {
@@ -218,25 +232,25 @@ func readMaintenanceWindows(ctx context.Context, q queries, query string, args .
 		}
 	}
 	if len(scopedIDs) == 0 {
-		return windows, nil
+		return nil
 	}
 	params := strings.Repeat("?, ", len(scopedIDs)-1) + "?"
 	monitors, err := q.QueryContext(ctx, `
 		select window_id, monitor_id from maintenance_window_monitors
 		where window_id in (`+params+`) order by window_id, monitor_id`, scopedIDs...)
 	if err != nil {
-		return nil, err
+		return err
 	}
 	defer monitors.Close()
 	for monitors.Next() {
 		var windowID, monitorID int64
 		if err := monitors.Scan(&windowID, &monitorID); err != nil {
-			return nil, err
+			return err
 		}
 		window := scoped[windowID]
 		window.MonitorIDs = append(window.MonitorIDs, monitorID)
 	}
-	return windows, monitors.Err()
+	return monitors.Err()
 }
 
 // MaintenanceCoverage describes which monitors an active window rests on a page.
