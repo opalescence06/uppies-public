@@ -139,6 +139,28 @@ func TestDatabaseBackendWorkflow(t *testing.T) {
 				t.Fatalf("layout did not survive the failed replacement: %v %v", categories, placed)
 			}
 
+			start := now + 60_000
+			windowID, err := s.CreateMaintenanceWindow(ctx, MaintenanceWindow{
+				ProjectID: project, Title: "Migration", StartsAtMs: start,
+				UntilFurtherNotice: true, MonitorIDs: []int64{monitor},
+			}, now)
+			check(err)
+			check(s.EndMaintenanceWindow(ctx, project, windowID, start-1, true))
+			check(s.EndMaintenanceWindow(ctx, project, windowID, start+1, true))
+			window, err := s.MaintenanceWindow(ctx, project, windowID)
+			check(err)
+			if window.CanceledAtMs.Int64 != start-1 || window.StartsAtMs != start || !window.UntilFurtherNotice ||
+				!slices.Equal(window.MonitorIDs, []int64{monitor}) || window.RunningAt(start) {
+				t.Fatalf("canceled schedule after retry: %+v", window)
+			}
+			resting, err := s.InMaintenance(ctx, monitor, start)
+			check(err)
+			coverage, err := s.ActiveMaintenanceCoverage(ctx, start, project)
+			check(err)
+			if resting || coverage[project].Covers(monitor) {
+				t.Fatal("canceled window still covers its monitor at the scheduled start")
+			}
+
 			check(s.SaveInstance(ctx, defaultInstance))
 			check(s.SaveInstance(ctx, defaultInstance))
 			settings, err := s.Instance(ctx)
