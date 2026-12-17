@@ -1455,8 +1455,12 @@ func TestScopedMaintenanceNoticeAndEndedHistory(t *testing.T) {
 		t.Fatalf("end window: got %d, want 303", response.StatusCode)
 	}
 	_, public = s.get(t, s.anonymous, "/s/acme")
-	if strings.Contains(public, "Open database work") || !strings.Contains(public, "everything is down.") {
+	current, past, found := strings.Cut(public, `id="history-heading"`)
+	if strings.Contains(current, "Open database work") || !strings.Contains(current, "everything is down.") {
 		t.Fatal("ending the window did not restore component status and retire the notice")
+	}
+	if !found || strings.Count(past, "Open database work") != 1 || !strings.Contains(past, "The first task has finished.") {
+		t.Fatal("the ended window and its update must move into public history")
 	}
 	if row := listRow("acme"); !strings.Contains(row, "0 of 1 up") || !strings.Contains(row, "problems") {
 		t.Error("ending maintenance must restore the list's problem status")

@@ -161,6 +161,25 @@ func TestDatabaseBackendWorkflow(t *testing.T) {
 				t.Fatal("canceled window still covers its monitor at the scheduled start")
 			}
 
+			ended, err := s.CreateMaintenanceWindow(ctx, MaintenanceWindow{
+				ProjectID: project, Title: "Network", StartsAtMs: start, EndsAtMs: start + 1, MonitorIDs: []int64{monitor},
+			}, now)
+			check(err)
+			check(s.AddMaintenanceUpdate(ctx, project, ended, "Ready", start))
+			history, err := s.PublicMaintenanceHistory(ctx, 0, start, start+1, IncidentCursor{StartedAtMs: start, ID: 1}, 5)
+			check(err)
+			updates, err := s.LoadMaintenanceDetails(ctx, history)
+			check(err)
+			if len(history) != 1 || history[0].ID != ended || !slices.Equal(history[0].MonitorIDs, []int64{monitor}) ||
+				len(updates[ended]) != 1 || updates[ended][0].Body != "Ready" {
+				t.Fatal("history must show the completed window with scope and updates, excluding the canceled one")
+			}
+			var starts []int64
+			check(s.VisitMaintenanceStartsBetween(ctx, start, start+1, func(at int64) { starts = append(starts, at) }))
+			if !slices.Equal(starts, []int64{start}) {
+				t.Fatalf("public maintenance starts: got %v, want only %d", starts, start)
+			}
+
 			check(s.SaveInstance(ctx, defaultInstance))
 			check(s.SaveInstance(ctx, defaultInstance))
 			settings, err := s.Instance(ctx)
