@@ -15,13 +15,14 @@ type MaintenanceWindow struct {
 	Title              string
 	StartsAtMs         int64
 	EndsAtMs           int64
+	CanceledAtMs       sql.NullInt64
 	UntilFurtherNotice bool
 	Scoped             bool
 	MonitorIDs         []int64
 }
 
 func (w MaintenanceWindow) RunningAt(atMs int64) bool {
-	return w.StartsAtMs <= atMs && (w.UntilFurtherNotice || w.EndsAtMs > atMs)
+	return !w.CanceledAtMs.Valid && w.StartsAtMs <= atMs && (w.UntilFurtherNotice || w.EndsAtMs > atMs)
 }
 
 func (w MaintenanceWindow) storedEnd() int64 {
@@ -89,20 +90,32 @@ func (s *Store) DeleteMaintenanceWindow(ctx context.Context, projectID, windowID
 // ErrMaintenanceNotStarted means an end was requested before the window starts.
 var ErrMaintenanceNotStarted = errors.New("maintenance window has not started")
 
-// EndMaintenanceWindow records an early end and leaves the window's history.
-func (s *Store) EndMaintenanceWindow(ctx context.Context, projectID, windowID, nowMs int64) error {
+// EndMaintenanceWindow ends running work or, when requested, cancels a future
+// window without changing its planned dates.
+func (s *Store) EndMaintenanceWindow(ctx context.Context, projectID, windowID, nowMs int64, cancelScheduled bool) error {
 	return s.write(ctx, func(tx *transaction) error {
 		var startsAtMs int64
-		err := tx.QueryRowContext(ctx, "select starts_at_ms from maintenance_windows where project_id = ? and id = ?",
-			projectID, windowID).Scan(&startsAtMs)
+		var canceledAtMs sql.NullInt64
+		err := tx.QueryRowContext(ctx, `
+			select starts_at_ms, canceled_at_ms from maintenance_windows where project_id = ? and id = ?`,
+			projectID, windowID).Scan(&startsAtMs, &canceledAtMs)
 		if errors.Is(err, sql.ErrNoRows) {
 			return ErrNotFound
 		}
 		if err != nil {
 			return err
 		}
+		if canceledAtMs.Valid {
+			return nil
+		}
 		if startsAtMs > nowMs {
-			return ErrMaintenanceNotStarted
+			if !cancelScheduled {
+				return ErrMaintenanceNotStarted
+			}
+			_, err = tx.ExecContext(ctx, `
+				update maintenance_windows set canceled_at_ms = ? where project_id = ? and id = ?`,
+				nowMs, projectID, windowID)
+			return err
 		}
 		end := max(nowMs, startsAtMs+1)
 		_, err = tx.ExecContext(ctx, `
@@ -113,7 +126,7 @@ func (s *Store) EndMaintenanceWindow(ctx context.Context, projectID, windowID, n
 	})
 }
 
-const windowColumns = "id, project_id, title, starts_at_ms, ends_at_ms, until_further_notice, scoped"
+const windowColumns = "id, project_id, title, starts_at_ms, ends_at_ms, canceled_at_ms, until_further_notice, scoped"
 const maintenanceByPageID = "select " + windowColumns + " from maintenance_windows where project_id = ? and id = ?"
 
 func (s *Store) MaintenanceWindow(ctx context.Context, projectID, windowID int64) (MaintenanceWindow, error) {
@@ -160,7 +173,8 @@ func (s *Store) EditMaintenanceWindow(ctx context.Context, projectID, windowID i
 // MaintenanceWindows lists a page's running and upcoming windows, soonest first.
 func (s *Store) MaintenanceWindows(ctx context.Context, projectID, sinceMs int64) ([]MaintenanceWindow, error) {
 	return readMaintenanceWindows(ctx, s.db, "select "+windowColumns+` from maintenance_windows
-		where project_id = ? and (until_further_notice = 1 or ends_at_ms > ?) order by starts_at_ms, id limit 100`, projectID, sinceMs)
+		where project_id = ? and canceled_at_ms is null and (until_further_notice = 1 or ends_at_ms > ?)
+		order by starts_at_ms, id limit 100`, projectID, sinceMs)
 }
 
 func (s *Store) MaintenanceWindowsAfter(ctx context.Context, projectID, after int64, limit int) ([]MaintenanceWindow, error) {
@@ -183,7 +197,9 @@ func readMaintenanceWindows(ctx context.Context, q queries, query string, args .
 	var windows []MaintenanceWindow
 	for rows.Next() {
 		var w MaintenanceWindow
-		if err := rows.Scan(&w.ID, &w.ProjectID, &w.Title, &w.StartsAtMs, &w.EndsAtMs, &w.UntilFurtherNotice, &w.Scoped); err != nil {
+		err := rows.Scan(&w.ID, &w.ProjectID, &w.Title, &w.StartsAtMs, &w.EndsAtMs,
+			&w.CanceledAtMs, &w.UntilFurtherNotice, &w.Scoped)
+		if err != nil {
 			return nil, err
 		}
 		windows = append(windows, w)
@@ -239,7 +255,8 @@ func (s *Store) ActiveMaintenanceCoverage(ctx context.Context, atMs, projectID i
 		select w.project_id, w.scoped, m.monitor_id
 		from maintenance_windows w
 		left join maintenance_window_monitors m on m.window_id = w.id
-		where w.starts_at_ms <= ? and (w.until_further_notice = 1 or w.ends_at_ms > ?)`
+		where w.canceled_at_ms is null
+			and w.starts_at_ms <= ? and (w.until_further_notice = 1 or w.ends_at_ms > ?)`
 	args := []any{atMs, atMs}
 	if projectID != 0 {
 		query += " and w.project_id = ?"
@@ -278,7 +295,8 @@ func (s *Store) InMaintenance(ctx context.Context, monitorID, atMs int64) (bool,
 	err := s.db.QueryRowContext(ctx, `
 		select exists (select 1 from maintenance_windows w
 			join page_monitors p on p.project_id = w.project_id
-			where p.monitor_id = ? and w.starts_at_ms <= ? and (w.until_further_notice = 1 or w.ends_at_ms > ?)
+			where p.monitor_id = ? and w.canceled_at_ms is null
+				and w.starts_at_ms <= ? and (w.until_further_notice = 1 or w.ends_at_ms > ?)
 				and (w.scoped = 0 or exists (select 1 from maintenance_window_monitors m
 					where m.window_id = w.id and m.monitor_id = p.monitor_id)))`, monitorID, atMs, atMs).Scan(&active)
 	return active, err

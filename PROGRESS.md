@@ -21,6 +21,8 @@ Last run: 2026-12-15, build, vet and race tests passed for schema 39.
 
 Each line names how it was verified.
 
+- Schema 43 records when a scheduled maintenance window was canceled. The original dates, scope and updates stay in admin history. `TestCancelScheduledMaintenanceKeepsHistory` checks that the public notice disappears. `TestDatabaseBackendWorkflow` checks that a canceled window never pauses its monitors. API clients opt in with `{"cancel_scheduled":true}` on `/end`.
+
 - Viewers can see monitor names, categories and outages. Only admins and editors see targets and raw check errors. `TestRoleAuthorizationAndViewerReadOnlyUI` checks the overview, monitor list, monitor detail, status page and timeline with distinct errors for the first and latest failed checks.
 
 - Schema 39 adds Docker and Podman monitors (issue 56). Operators configure engine aliases so monitor writers cannot select arbitrary sockets or URLs. Fixture tests cover inspection, connection reuse, socket isolation, timeouts and redaction. Form and API tests passed. SQLite and Turso SQLite upgrades from version 38 preserved all 15 demo monitors and 3,757 checks in each database.
