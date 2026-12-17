@@ -348,8 +348,9 @@ that flag, an upcoming window returns `409 maintenance_not_started`.
 Repeating either action returns `204` and keeps the first timestamp.
 
 Canceled windows never pause checks. They disappear from the public page.
-Reads include `canceled_at` alongside the original schedule. PATCH returns
-`409 maintenance_canceled`. Create a new window to reschedule.
+Only canceled windows include `canceled_at` alongside the original schedule.
+PATCH on a canceled window returns `409 maintenance_canceled`. Create a new
+window to reschedule.
 
 GET `/updates` returns messages with `id`, `body` and `at`. POST a
 `body` of 1 to 5,000 characters to add a message. You can read or add
